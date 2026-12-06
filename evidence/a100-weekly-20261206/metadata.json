@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-06",
+  "gpu": {
+    "model": "NVIDIA A100-PCIE-40GB",
+    "compute_capability": "8.0",
+    "driver": "590.44.01",
+    "count": 1,
+    "peer_compute_process_memory_mib": 3938,
+    "peer_samples_with_positive_sm_utilization": 0,
+    "peer_sample_records": {
+      "fixed": 589,
+      "amr": 48
+    }
+  },
+  "cpu_control": {
+    "model": "AMD EPYC 7713",
+    "threads": 1
+  },
+  "toolchain": {
+    "os": "Ubuntu 22.04.5 LTS",
+    "cuda_toolkit": "12.6.20",
+    "cxx": "GCC 13.3.0",
+    "mpi": "Open MPI 4.1.2",
+    "mpi_ranks": 1,
+    "precision": "FP64",
+    "mfem": "4.10.0",
+    "mfem_revision": "d964264cdb9a13e94a201b6c236c7721e0c8765f",
+    "mfem_capture_source_archive_sha256": "da4d8b4a16d02771d9badbfe13c9802cfae8830b38f5f854cb35f12a97efde94",
+    "hypre": "2.32.0",
+    "hypre_cuda": true,
+    "hypre_archive_sha256": "2277b6f01de4a7d0b01cfe12615255d9640eaa02268565a7ce1a769beab25fa1"
+  },
+  "official_example_exit_codes": {
+    "ex1p": 0,
+    "ex26p": 0,
+    "ex6p": 0
+  },
+  "fixed": {
+    "cases": 27,
+    "warmups_per_case": 1,
+    "formal_repeats_per_case": 5,
+    "observed_max_true_relative_residual": 4.788618147662249e-12,
+    "build_variants": {
+      "stock": "Q2 and Q4 unmodified CUDA build",
+      "rreg64": "Q8 diffusion CUDA object rebuilt with --maxrregcount=64",
+      "rreg64_legacy_lor": "Q8 uses the same rebuilt CUDA object, legacy LOR assembly and CUDA BoomerAMG"
+    },
+    "observed_failures_before_recovery": [
+      {
+        "cases": 9,
+        "variant": "stock",
+        "reason": "CUDA error 701 launching Q8 PA diffusion setup"
+      },
+      {
+        "cases": 3,
+        "variant": "rreg64 with batched LOR",
+        "reason": "non-finite initial PCG preconditioned inner product"
+      }
+    ],
+    "captured_binary_sha256": {
+      "stock": "1d20a74a97dfe58279636cc1a1d0a64b0aac8ff2ded30bd852e854bb30dbe776",
+      "rreg64": "53c522ce9af4a4f5e7d706f62de1c2ce0e9f34c2c5b15f40983e5f58a819e60f",
+      "rreg64_legacy_lor": "5552140f87f8e5fa1c88d43d739c7a66de612bbeb4cc7efe5b5023a026970be5"
+    }
+  },
+  "amr": {
+    "absolute_l2_target": 3.2e-05,
+    "formal_runs": 20,
+    "archived_fields": "The final local and uniform CUDA fields from formal repetition 1"
+  }
+}

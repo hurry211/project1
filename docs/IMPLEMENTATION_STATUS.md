@@ -1,5 +1,9 @@
 # Implementation Status
 
+## Single-A100 Poisson and AMR benchmark, 2026-12-06
+
+A standalone MPI/CUDA benchmark compares Jacobi, LOR-AMG and p-multigrid on the same Q2/Q4/Q8 partial-assembly operator. The AMR comparison replays the same marking sequence on CPU and A100 and independently verifies the final fields. [Measured results and reproduction](A100_POISSON_AMR_2026-12-06.md)
+
 ## E4 & CFAC Foundation Integrated on main
 
 This repository integrates E4 (`fd2cade`) and CFAC (`research/cfac-foundation`, `3132347`) with E3.1 reliability hardening (`b0c281e`):
