@@ -22,3 +22,6 @@ research/cfac/reserve_design.json text eol=lf
 research/cfac/futile_design.json text eol=lf
 evidence/a100-weekly-20261206/** text eol=lf
 evidence/a100-weekly-20261206/*.gz binary
+evidence/a100-multirhs-20261206/** text eol=lf
+evidence/a100-multirhs-20261206/*.png binary
+evidence/a100-multirhs-20261206/*.gz binary
