@@ -1,6 +1,7 @@
 #include "mfem.hpp"
 #include <cuda_runtime_api.h>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
@@ -152,7 +153,8 @@ SolveResult Solve(Operator &a, Solver &prec, const Vector &b, Vector &x, bool us
    return {cg.GetNumIterations(), elapsed, residual};
 }
 
-void Fixed(int n, int p, const string &method, int repetitions, const string &field_path)
+void Fixed(int n, int p, const string &method, int repetitions, const string &field_path,
+           bool multiple_rhs = false)
 {
    StopWatch timer;
    timer.Start();
@@ -177,7 +179,15 @@ void Fixed(int n, int p, const string &method, int repetitions, const string &fi
    const IntegrationRule *errors[Geometry::NumGeom] = {};
    errors[Geometry::CUBE] = &rule;
    FunctionCoefficient exact([](const Vector &x) { return Wave(x, false); });
-   FunctionCoefficient rhs([](const Vector &x) { return Wave(x, true); });
+   int rhs_index = 0;
+   FunctionCoefficient rhs([&rhs_index](const Vector &x)
+   {
+      const double base = Wave(x, true);
+      if (rhs_index == 0) { return base; }
+      const int kx = rhs_index + 1, ky = rhs_index % 5 + 2, kz = rhs_index % 7 + 2;
+      return base + 0.2*pi*pi*(kx*kx + ky*ky + kz*kz) *
+             sin(kx*pi*x[0])*sin(ky*pi*x[1])*sin(kz*pi*x[2]);
+   });
    ConstantCoefficient one(1.0);
    ParLinearForm b(&space);
    b.AddDomainIntegrator(new DomainLFIntegrator(rhs, &rule));
@@ -193,25 +203,22 @@ void Fixed(int n, int p, const string &method, int repetitions, const string &fi
    a.FormLinearSystem(ess, field, b, op, x, btrue);
    const double assembly_s = Elapsed(timer);
 
-   for (int repetition = 0; repetition <= repetitions; ++repetition)
+   auto make_preconditioner = [&](const string &name, unique_ptr<ParLORDiscretization> &lor)
    {
-      Sync();
-      timer.Clear();
-      timer.Start();
-      unique_ptr<ParLORDiscretization> lor;
+
       unique_ptr<Solver> preconditioner;
-      if (method == "jacobi")
+      if (name == "jacobi")
       {
          preconditioner.reset(new OperatorJacobiSmoother(a, ess));
       }
-      else if (method == "p-mg")
+      else if (name == "p-mg")
       {
          preconditioner.reset(new PMultigrid(spaces, boundary, a, *op));
       }
       else
       {
          auto *matrix = op.Is<HypreParMatrix>();
-         if (method == "lor-amg")
+         if (name == "lor-amg")
          {
             lor.reset(new ParLORDiscretization(space));
             if (p == 8)
@@ -228,6 +235,66 @@ void Fixed(int n, int p, const string &method, int repetitions, const string &fi
          preconditioner.reset(amg);
          ReadyAMG(*amg);
       }
+      return preconditioner;
+   };
+
+   if (multiple_rhs)
+   {
+      constexpr int count = 12;
+      vector<Vector> loads(count);
+      loads[0] = btrue;
+      timer.Clear();
+      timer.Start();
+      for (rhs_index = 1; rhs_index < count; ++rhs_index)
+      {
+         b.Assemble();
+         loads[rhs_index].SetSize(space.GetTrueVSize());
+         b.ParallelAssemble(loads[rhs_index]);
+         loads[rhs_index].SetSubVector(ess, 0.0);
+      }
+      const double extra_loads_s = Elapsed(timer);
+      Vector work(x.Size());
+      op->Mult(loads[0], work);
+      Sync();
+      cout << "preparation," << mesh_s << ',' << assembly_s << ',' << extra_loads_s << endl;
+
+      const string methods[] = {"jacobi", "lor-amg", "p-mg"};
+      for (int round = 0; round < repetitions; ++round)
+      {
+         for (int position = 0; position < 3; ++position)
+         {
+            const string &name = methods[(round + position) % 3];
+            unique_ptr<ParLORDiscretization> lor;
+            timer.Clear();
+            timer.Start();
+            auto preconditioner = make_preconditioner(name, lor);
+            const double setup_s = Elapsed(timer);
+            double cumulative = setup_s;
+            double cumulative_wall = setup_s;
+            for (int k = 0; k < count; ++k)
+            {
+               timer.Clear();
+               timer.Start();
+               const auto solved = Solve(*op, *preconditioner, loads[k], x, false);
+               cumulative_wall += Elapsed(timer);
+               cumulative += solved.seconds;
+               cout << "multirhs," << round+1 << ',' << position+1 << ',' << name << ',' << k+1
+                    << ',' << space.GlobalTrueVSize() << ',' << setup_s << ',' << solved.seconds
+                    << ',' << solved.iterations << ',' << solved.residual << ',' << cumulative
+                    << ',' << cumulative_wall << endl;
+            }
+         }
+      }
+      return;
+   }
+
+   for (int repetition = 0; repetition <= repetitions; ++repetition)
+   {
+      Sync();
+      timer.Clear();
+      timer.Start();
+      unique_ptr<ParLORDiscretization> lor;
+      auto preconditioner = make_preconditioner(method, lor);
       const double setup_s = Elapsed(timer);
       const auto first = Solve(*op, *preconditioner, btrue, x, false);
       const auto reused = Solve(*op, *preconditioner, btrue, x, false);
@@ -340,7 +407,8 @@ void Adaptive(const string &strategy, const string &plan, const string &prefix)
       OperatorJacobiSmoother prec(a, essential);
       const double setup_s = Elapsed(stage);
       const auto solve = Solve(*op, prec, btrue, x, true);
-      Elapsed(stage);
+      const double verify_residual_s = Elapsed(stage) - solve.seconds;
+      cout << "amr_residual," << step << ',' << verify_residual_s << endl;
       a.RecoverFEMSolution(x, b, field);
       const double error = field.ComputeL2Error(exact, errors);
       const double recover_error_s = Elapsed(stage);
@@ -400,7 +468,10 @@ void Adaptive(const string &strategy, const string &plan, const string &prefix)
            << transfer_s << endl;
       if (error <= target)
       {
+         stage.Clear();
+         stage.Start();
          ExportQuadField(parallel, field, prefix);
+         cout << "amr_export," << Elapsed(stage) << endl;
          return;
       }
    }
@@ -410,6 +481,7 @@ void Adaptive(const string &strategy, const string &plan, const string &prefix)
 
 int main(int argc, char **argv)
 {
+   const auto process_start = chrono::steady_clock::now();
    Mpi::Init(argc, argv);
    Hypre::Init();
    MFEM_VERIFY(Mpi::WorldSize() == 1, "this benchmark requires one MPI rank");
@@ -428,12 +500,19 @@ int main(int argc, char **argv)
                   method == "full", "unknown preconditioner");
       Fixed(stoi(argv[3]), stoi(argv[4]), method, stoi(argv[6]), argv[7]);
    }
+   else if (mode == "multirhs")
+   {
+      MFEM_VERIFY(argc == 4, "multirhs cuda rounds");
+      Fixed(12, 8, "shared", stoi(argv[3]), "-", true);
+   }
    else
    {
       MFEM_VERIFY(mode == "amr" && argc == 6, "amr cpu/cuda pilot/local/uniform plan field_path");
       const string strategy = argv[3];
       MFEM_VERIFY(strategy == "pilot" || strategy == "local" || strategy == "uniform",
                   "unknown refinement strategy");
+      Sync();
+      cout << "amr_startup," << chrono::duration<double>(chrono::steady_clock::now() - process_start).count() << endl;
       Adaptive(strategy, argv[4], argv[5]);
    }
 }
