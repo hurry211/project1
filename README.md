@@ -1,5 +1,7 @@
 # MFEM scientific agent for verified finite-element studies
 
+单卡 A100 实测覆盖三维 Q2/Q4/Q8 部分装配和三种预条件器，以及同精度下的 CPU/A100 AMR 对照。[实验报告、逐次数据与复跑命令](docs/A100_POISSON_AMR_2026-12-06.md)
+
 CFAC 稀疏研发记录包括两例历史失败的 RT1 恢复、原空间下限筛查、原生 MFEM PCG 与等精度对照。[阶段汇报](docs/CFAC_SPARSE_RESULTS.md) · [数学推导](docs/CFAC_SPARSE_METHOD.md)
 
 A deterministic workflow that turns a frozen, machine-checked problem specification into **real MFEM computations** and lets an **independent verifier** decide whether the result is accepted. No LLM is used anywhere in the numerical path.

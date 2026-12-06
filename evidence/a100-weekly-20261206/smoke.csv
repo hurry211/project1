@@ -1,0 +1,9 @@
+p,backend,method,dofs,relative_to_cpu_full
+2,cpu,full,729,0.0
+2,cpu,jacobi,729,1.0183123898873826e-13
+2,cuda,full,729,2.5877172292033653e-13
+2,cuda,jacobi,729,1.0186135179719567e-13
+4,cpu,full,4913,0.0
+4,cpu,jacobi,4913,3.541764523203607e-13
+4,cuda,full,4913,5.848376011876907e-13
+4,cuda,jacobi,4913,3.537019580889199e-13
