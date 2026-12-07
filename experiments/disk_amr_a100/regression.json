@@ -1,0 +1,28 @@
+{
+  "status": "passed",
+  "case_count": 21,
+  "matching_field_hashes": 153,
+  "matches": {
+    "example1": 5,
+    "rectangle_2x1": 5,
+    "offset_rectangle": 5,
+    "mms_polynomial": 5,
+    "mms_trigonometric": 5,
+    "var_polynomial": 5,
+    "var_trigonometric": 5,
+    "boundary_neumann": 5,
+    "boundary_robin": 5,
+    "boundary_mixed": 5,
+    "boundary_pure_neumann": 5,
+    "l_shape_mixed": 5,
+    "disk_mixed": 5,
+    "hole_dirichlet": 5,
+    "hole_neumann": 5,
+    "hole_robin": 5,
+    "hole_mixed": 5,
+    "amr0": 15,
+    "amr1": 18,
+    "amr2": 17,
+    "amr3": 18
+  }
+}
