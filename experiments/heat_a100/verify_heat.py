@@ -113,6 +113,7 @@ def analyze(root, write=True):
                           "mfem_l2": main_error, "independent_l2": error, "relative_difference": agreement,
                           "max_boundary_error": boundary, "max_iterations": iterations,
                           "max_true_residual": residual, "wall_s": sec, "time_error": None, "order": None,
+                          "negative_error_ratio": None, "rejected_at": None,
                           "verification_passed": boundary <= BOUNDARY_TOL and agreement <= ERROR_AGREEMENT}
         arrays[label] = nodes
 
