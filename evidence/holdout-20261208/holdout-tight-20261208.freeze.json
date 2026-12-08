@@ -1,0 +1,19 @@
+{
+  "candidate": {
+    "selected": {
+      "n": 64,
+      "comparison_n": 128,
+      "estimated_l2": 7.814386624250484e-05,
+      "meets_target": true
+    },
+    "sha256": {
+      "problem.md": "8c31fabde0d48df91e2ac8f53dfac98c1020c3d0545b75f73c736fb831af9d06",
+      "results.json": "8bbedad9b238dc2e7a717156b111e05b45e132780b5bf9defe609694ec68a737",
+      "candidate.cpp": "8005ea5a5cdf2df42f25f894fa6da17051c60e4f4b5e03fc5fb7a02870988556",
+      "grid-64/used.mesh": "ddd422e03b9d6b78d7b0ce65ac5d1edf874dab2028dc16a41ed72f2d9e177905",
+      "grid-64/sol.gf": "4e1ac3253af20491af4e21226e142c14b16f5b27da5ecdef589369f96a0ef97e",
+      "grid-64/verdict.json": "9c68c66128830f7630d38a35140a235bcc20783c109761ff7a1485516b5a204c"
+    }
+  },
+  "reference_sha256": "05312c3e2f22304bbfce60ea087629fe63a8d6824e2075a0f7a4869375d2c773"
+}

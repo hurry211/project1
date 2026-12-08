@@ -1,0 +1,144 @@
+#include "mfem.hpp"
+#include <chrono>
+#include <cmath>
+#include <fstream>
+#include <iomanip>
+#include <string>
+#include <vector>
+
+using namespace mfem;
+using Clock = std::chrono::steady_clock;
+
+int main(int argc, char **argv)
+{
+   if (argc != 2) { return 2; }
+   Device device("cpu");
+   device.Print();
+   const auto elapsed = [](auto a, auto b)
+   {
+      return std::chrono::duration<double>(b-a).count();
+   };
+
+   Mesh mesh(argv[1], 1, 1);
+   H1_FECollection collection(@ORDER@, mesh.Dimension());
+   FiniteElementSpace space(&mesh, &collection);
+   Array<int> boundary(4), essential;
+   boundary = 1;
+   space.GetEssentialTrueDofs(boundary, essential);
+   GridFunction field(&space);
+   field = 0.0;
+#if @MANUFACTURED@
+   FunctionCoefficient exact_boundary([](const Vector &p) { return @EXACT_CPP@; });
+   field.ProjectBdrCoefficient(exact_boundary, boundary);
+   if (@WRONG_TOP@)
+   {
+      Array<int> top(4);
+      top = 0;
+      top[2] = 1;
+      FunctionCoefficient wrong_boundary([](const Vector &p) { return (@EXACT_CPP@) + 0.125; });
+      field.ProjectBdrCoefficient(wrong_boundary, top);
+   }
+#else
+   const double edges[] = {@BOTTOM_VALUE@, @RIGHT_VALUE@, @TOP_VALUE@, @LEFT_VALUE@};
+   for (int side = 0; side < 4; ++side)
+   {
+      if (edges[side] == 0.0) { continue; }
+      Array<int> marker(4);
+      marker = 0;
+      marker[side] = 1;
+      ConstantCoefficient value(edges[side]);
+      field.ProjectBdrCoefficient(value, marker);
+   }
+   if (@AVERAGE_CORNERS@)
+   {
+      // A Q1 corner is shared by two sides. Preserve the prescribed values
+      // at open-edge vertices and use the average at the shared corner.
+      const int last = mesh.GetNV() - 1;
+      const int width = static_cast<int>(std::sqrt(mesh.GetNV()));
+      const int vertices[] = {0, width-1, last, last-width+1};
+      Array<int> dofs;
+      for (int i = 0; i < 4; ++i)
+      {
+         space.GetVertexDofs(vertices[i], dofs);
+         MFEM_VERIFY(dofs.Size() == 1, "Expected one Q1 vertex DOF");
+         field[dofs[0]] = 0.5*edges[(i+3)%4] + 0.5*edges[i];
+      }
+   }
+
+#endif
+
+   const auto start = Clock::now();
+#if @VARIABLE_DIFFUSION@
+   FunctionCoefficient diffusion([](const Vector &p)
+   {
+      const double value = @DIFFUSION_CPP@;
+      MFEM_VERIFY(std::isfinite(value) && value > 0.0,
+                  "Diffusion must be finite and positive at the native quadrature points");
+      return value;
+   });
+#else
+   ConstantCoefficient diffusion(@DIFFUSION@);
+#endif
+#if @FUNCTION_SOURCE@
+   FunctionCoefficient source([](const Vector &p) { return @SOURCE_CPP@; });
+#else
+   ConstantCoefficient source(@SOURCE@);
+#endif
+   LinearForm load(&space);
+#if @FUNCTION_SOURCE@
+   load.AddDomainIntegrator(new DomainLFIntegrator(source, &IntRules.Get(Geometry::SQUARE, 15)));
+#else
+   load.AddDomainIntegrator(new DomainLFIntegrator(source));
+#endif
+   load.Assemble();
+   BilinearForm form(&space);
+   form.SetAssemblyLevel(AssemblyLevel::PARTIAL);
+#if @VARIABLE_DIFFUSION@
+   form.AddDomainIntegrator(new DiffusionIntegrator(diffusion, &IntRules.Get(Geometry::SQUARE, 15)));
+#else
+   form.AddDomainIntegrator(new DiffusionIntegrator(diffusion));
+#endif
+   form.Assemble();
+   OperatorPtr op;
+   Vector x, b;
+   form.FormLinearSystem(essential, field, load, op, x, b);
+   const auto assembled = Clock::now();
+
+   OperatorJacobiSmoother jacobi(form, essential);
+   CGSolver cg;
+   cg.SetOperator(*op);
+   cg.SetPreconditioner(jacobi);
+   cg.SetRelTol(1e-12);
+   cg.SetAbsTol(0.0);
+   cg.SetMaxIter(5000);
+   cg.SetPrintLevel(-1);
+   const auto setup = Clock::now();
+   cg.Mult(b, x);
+   const auto solved = Clock::now();
+
+   Vector residual(b.Size());
+   op->Mult(x, residual);
+   residual -= b;
+   const double rhs_norm = b.Norml2();
+   const double norm = rhs_norm > 0.0 ? residual.Norml2() / rhs_norm : residual.Norml2();
+   form.RecoverFEMSolution(x, load, field);
+   std::ofstream result("sol.gf"), metrics("solver.json");
+   result << std::setprecision(17);
+   field.Save(result);
+   if (@AVERAGE_CORNERS@)
+   {
+      std::ofstream used_mesh("used.mesh");
+      used_mesh << std::setprecision(17);
+      mesh.Print(used_mesh);
+      if (!used_mesh) { return 5; }
+   }
+   metrics << std::setprecision(17)
+           << "{\"dofs\":" << space.GetTrueVSize()
+           << ",\"iterations\":" << cg.GetNumIterations()
+           << ",\"converged\":" << (cg.GetConverged() ? "true" : "false")
+           << ",\"relative_residual\":" << norm
+           << ",\"assemble_s\":" << elapsed(start, assembled)
+           << ",\"preconditioner_s\":" << elapsed(assembled, setup)
+           << ",\"solve_s\":" << elapsed(setup, solved) << "}\n";
+   return result && metrics && cg.GetConverged() ? 0 : 4;
+}

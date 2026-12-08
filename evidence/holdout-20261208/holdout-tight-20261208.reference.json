@@ -1,0 +1,32 @@
+{
+  "status": "reference_rejected",
+  "verification": "analytic_reference",
+  "grid_n": 64,
+  "dofs": 4225,
+  "estimated_l2": 7.814386624250484e-05,
+  "true_l2": 0.00010059851618149313,
+  "target_l2": 9e-05,
+  "target_boundary_l2": 0.1,
+  "negative_controls": {},
+  "dirichlet_max_abs_by_side": {
+    "bottom": 0.0,
+    "left": 0.0
+  },
+  "natural_strong_l2_by_side": {
+    "right": 0.07885496448183721,
+    "top": 0.04706683224980066
+  },
+  "natural_weak_relative_by_side": {
+    "right": 1.1795231280146123e-13,
+    "top": 1.2915022383168068e-13
+  },
+  "dirichlet_pass": true,
+  "natural_weak_pass": true,
+  "strong_boundary_target_met": true,
+  "discrete_relative_residual": 9.037462128822632e-13,
+  "residual_pass": true,
+  "coefficient_quadrature_range": [
+    2.0003057828689395,
+    3.4996942171310605
+  ]
+}

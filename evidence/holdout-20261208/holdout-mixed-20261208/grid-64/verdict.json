@@ -1,0 +1,32 @@
+{
+  "n": 64,
+  "dofs": 4225,
+  "iterations": 103,
+  "converged": true,
+  "dirichlet_max_abs_by_side": {
+    "bottom": 0.0,
+    "left": 0.0
+  },
+  "natural_strong_l2_by_side": {
+    "right": 0.07885496448183721,
+    "top": 0.04706683224980066
+  },
+  "natural_weak_relative_by_side": {
+    "right": 1.1795231280146123e-13,
+    "top": 1.2915022383168068e-13
+  },
+  "dirichlet_pass": true,
+  "natural_weak_pass": true,
+  "strong_boundary_target_met": true,
+  "discrete_relative_residual": 9.037462128822632e-13,
+  "residual_pass": true,
+  "coefficient_quadrature_range": [
+    2.0003057828689395,
+    3.4996942171310605
+  ],
+  "domain_issue": null,
+  "rejected_by": [],
+  "solve_wall_s": 0.16969780000090395,
+  "mesh_sha256": "ddd422e03b9d6b78d7b0ce65ac5d1edf874dab2028dc16a41ed72f2d9e177905",
+  "field_sha256": "4e1ac3253af20491af4e21226e142c14b16f5b27da5ecdef589369f96a0ef97e"
+}

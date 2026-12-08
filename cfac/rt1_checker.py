@@ -6,6 +6,7 @@ from math import factorial
 
 from .checker import Certificate, _geometry, _grad, _load_values, _sqrt_upper, check
 from .enrichment import EnrichmentRequest, RTMoments
+from .spec import rational
 
 
 # Reference monomials 1, r, s, r^2, rs, s^2. Integrating their products
@@ -69,6 +70,16 @@ class RT1Certificate(Certificate):
     original_residual_sq: Q | None
 
 
+@dataclass(frozen=True)
+class L2Certificate:
+    """A separate L2 tolerance decision bound to the checked RT1 evidence."""
+
+    status: str
+    tolerance: Q
+    upper_sq: Q | None
+    energy: RT1Certificate
+
+
 class RT1Checker:
     """Verify one enriched flux independently of the procedure that generated it."""
 
@@ -109,3 +120,17 @@ class RT1Checker:
                                   "validated RT1 original-PDE energy upper bound", original_defect)
         except (TypeError, ValueError, OverflowError) as exc:
             return RT1Certificate("ESTIMATED", False, False, None, None, None, None, None, str(exc), None)
+
+    def verify_l2(self, request, candidate, retained_candidate_digest, tolerance):
+        """Check an absolute L2 tolerance on the existing zero-Dirichlet unit square."""
+        tolerance = rational(tolerance)
+        if tolerance <= 0:
+            raise ValueError("L2 tolerance must be positive")
+        energy = self.verify(request, candidate, retained_candidate_digest)
+        if energy.status != "CERTIFIED":
+            return L2Certificate("UNVERIFIED", tolerance, None, energy)
+        # Each coordinate contributes at least pi² ||u-v||² by the Dirichlet
+        # interval inequality. Use pi > 3 so the squared bound stays rational.
+        upper = energy.upper_sq / (18 * request.problem.diffusion)
+        status = "PASS" if upper <= tolerance**2 else "UNDETERMINED"
+        return L2Certificate(status, tolerance, upper, energy)

@@ -1,5 +1,9 @@
 # Implementation Status
 
+## Holdout verification, CFAC absolute L2 certificates and Q8 selection cost replay, 2026-12-08
+
+Added the labeled Chinese rectangle problem parser, SHA-256 pre-committed holdout analytic reference verification (including the tightened `9e-5` tolerance rejection control), exact rational `RT1Checker.verify_l2` certificates on the homogeneous Dirichlet unit square (`4` PASS / `8` UNDETERMINED at `L2 <= 0.01`), and the 216-solve Q8 multi-RHS pilot selection net-cost replay across sine and localized cohorts. [Report and offline replay commands](HOLDOUT_AND_CFAC_L2_2026-12-08.md) · [Q8 multi-RHS & localized transfer](A100_Q8_MULTIRHS_2026-12-06.md)
+
 ## Single-A100 Poisson and AMR benchmark, 2026-12-06
 
 A standalone MPI/CUDA benchmark compares Jacobi, LOR-AMG and p-multigrid on the same Q2/Q4/Q8 partial-assembly operator. The AMR comparison replays the same marking sequence on CPU and A100 and independently verifies the final fields. [Measured results and reproduction](A100_POISSON_AMR_2026-12-06.md)

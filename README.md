@@ -1,5 +1,7 @@
 # MFEM scientific agent for verified finite-element studies
 
+中文题目入口与留出参考解冻结复核、收紧容差超差拦截、CFAC 单位方形绝对 `L²` 容差认证与 Q8 多右端项选型净成本回放已归档并支持离线重验。[实验报告与复核命令](docs/HOLDOUT_AND_CFAC_L2_2026-12-08.md) · [Q8 多右端项与局部载荷选型](docs/A100_Q8_MULTIRHS_2026-12-06.md)
+
 单卡 A100 实测覆盖三维 Q2/Q4/Q8 部分装配和三种预条件器，以及同精度下的 CPU/A100 AMR 对照。[实验报告、逐次数据与复跑命令](docs/A100_POISSON_AMR_2026-12-06.md)
 
 CFAC 稀疏研发记录包括两例历史失败的 RT1 恢复、原空间下限筛查、原生 MFEM PCG 与等精度对照。[阶段汇报](docs/CFAC_SPARSE_RESULTS.md) · [数学推导](docs/CFAC_SPARSE_METHOD.md)

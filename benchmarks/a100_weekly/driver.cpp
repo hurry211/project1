@@ -154,7 +154,7 @@ SolveResult Solve(Operator &a, Solver &prec, const Vector &b, Vector &x, bool us
 }
 
 void Fixed(int n, int p, const string &method, int repetitions, const string &field_path,
-           bool multiple_rhs = false)
+           bool multiple_rhs = false, bool localized_rhs = false)
 {
    StopWatch timer;
    timer.Start();
@@ -180,13 +180,38 @@ void Fixed(int n, int p, const string &method, int repetitions, const string &fi
    errors[Geometry::CUBE] = &rule;
    FunctionCoefficient exact([](const Vector &x) { return Wave(x, false); });
    int rhs_index = 0;
-   FunctionCoefficient rhs([&rhs_index](const Vector &x)
+   FunctionCoefficient rhs([&rhs_index, multiple_rhs, localized_rhs](const Vector &x)
    {
-      const double base = Wave(x, true);
-      if (rhs_index == 0) { return base; }
-      const int kx = rhs_index + 1, ky = rhs_index % 5 + 2, kz = rhs_index % 7 + 2;
-      return base + 0.2*pi*pi*(kx*kx + ky*ky + kz*kz) *
-             sin(kx*pi*x[0])*sin(ky*pi*x[1])*sin(kz*pi*x[2]);
+      if (!localized_rhs)
+      {
+         const double base = Wave(x, true);
+         if (rhs_index == 0) { return base; }
+         const int kx = rhs_index + 1, ky = rhs_index % 5 + 2, kz = rhs_index % 7 + 2;
+         return base + 0.2*pi*pi*(kx*kx + ky*ky + kz*kz) *
+                sin(kx*pi*x[0])*sin(ky*pi*x[1])*sin(kz*pi*x[2]);
+      }
+      if (!multiple_rhs) { return Wave(x, true); }
+      // Exact u = exp(-a * |x-center|^2) times the product of sin(pi*x_d).
+      // Coprime moduli enumerate every center/width pair in twelve loads.
+      constexpr double centers[4][3] = {
+         {0.50, 0.50, 0.50}, {0.22, 0.37, 0.63},
+         {0.75, 0.74, 0.29}, {0.13, 0.68, 0.50}
+      };
+      constexpr double widths[] = {48.0, 96.0, 192.0};
+      const auto &center = centers[rhs_index % 4];
+      const double a = widths[rhs_index % 3];
+      double sine[3], second[3], r2 = 0.0;
+      for (int d = 0; d < 3; ++d)
+      {
+         const double delta = x[d] - center[d];
+         r2 += delta * delta;
+         sine[d] = sin(pi*x[d]);
+         second[d] = (4*a*a*delta*delta - 2*a - pi*pi)*sine[d]
+                     - 4*a*pi*delta*cos(pi*x[d]);
+      }
+      return -exp(-a*r2) * (second[0]*sine[1]*sine[2] +
+                            sine[0]*second[1]*sine[2] +
+                            sine[0]*sine[1]*second[2]);
    });
    ConstantCoefficient one(1.0);
    ParLinearForm b(&space);
@@ -502,8 +527,10 @@ int main(int argc, char **argv)
    }
    else if (mode == "multirhs")
    {
-      MFEM_VERIFY(argc == 4, "multirhs cuda rounds");
-      Fixed(12, 8, "shared", stoi(argv[3]), "-", true);
+      MFEM_VERIFY(argc == 4 || argc == 5, "multirhs cuda rounds [sine|localized]");
+      const string cohort = argc == 5 ? argv[4] : "sine";
+      MFEM_VERIFY(cohort == "sine" || cohort == "localized", "unknown multirhs cohort");
+      Fixed(12, 8, "shared", stoi(argv[3]), "-", true, cohort == "localized");
    }
    else
    {

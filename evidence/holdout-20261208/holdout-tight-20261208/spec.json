@@ -1,0 +1,68 @@
+{
+  "domain": [
+    0.0,
+    1.0,
+    0.0,
+    1.0
+  ],
+  "diffusion": "2 + x + y/2",
+  "source": "-(2 + x + y/2)*(4 + 2*y) - (2*x*(1 + y) + y/2) - (x**2 + 2*y + x/2)/2",
+  "target_l2": 9e-05,
+  "target_boundary_l2": 0.1,
+  "boundary": {
+    "bottom": {
+      "type": "dirichlet",
+      "value": "x**2 + 1/4"
+    },
+    "right": {
+      "type": "neumann",
+      "value": "(3 + y/2)*(2 + 5*y/2)"
+    },
+    "top": {
+      "type": "robin",
+      "value": "(5/2 + x)*(x**2 + 2 + x/2) + (1 + x/4)*(2*x**2 + 5/4 + x/2)",
+      "beta": "1 + x/4"
+    },
+    "left": {
+      "type": "dirichlet",
+      "value": "y**2 + 1/4"
+    }
+  },
+  "order": 1,
+  "levels": [
+    8,
+    16,
+    32,
+    64,
+    128
+  ],
+  "boundary_abs_tol": 1e-12,
+  "discrete_residual_rel_tol": 2e-08,
+  "derived_data": {
+    "diffusion": "x + y/2 + 2",
+    "source": "-x**2/2 - 2*x*(y + 1) - x/4 - 3*y/2 + (2*y + 4)*(-x - y/2 - 2)",
+    "solver_load_rule": "MFEM square rule of order 15",
+    "validation_load_rule": "independent 10x10 Gauss per element",
+    "solver_diffusion_rule": "MFEM square rule of order 15",
+    "validation_diffusion_rule": "independent 10x10 Gauss per element",
+    "boundary": {
+      "bottom": {
+        "type": "dirichlet",
+        "value": "x**2 + 1/4"
+      },
+      "right": {
+        "type": "neumann",
+        "value": "(y/2 + 3)*(5*y/2 + 2)"
+      },
+      "top": {
+        "type": "robin",
+        "value": "(x/4 + 1)*(2*x**2 + x/2 + 5/4) + (x + 5/2)*(x**2 + x/2 + 2)",
+        "beta": "x/4 + 1"
+      },
+      "left": {
+        "type": "dirichlet",
+        "value": "y**2 + 1/4"
+      }
+    }
+  }
+}

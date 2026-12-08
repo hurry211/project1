@@ -1,0 +1,19 @@
+{
+  "epsilon": "1/25",
+  "source": "f=1 for x<1/2, f=2 for x>1/2",
+  "diffusion": 1,
+  "meshes": {
+    "4": "c64097ccdfd4675973af5ab460c275612851f65a66815e63b2f440b09926a9cd",
+    "16": "d9b518859d0941077478e223a4ec4edcdb3448e9e5d58521f29325c1611ea152"
+  },
+  "steps": [
+    2,
+    96,
+    96
+  ],
+  "devices": [
+    "cpu",
+    "cuda"
+  ],
+  "binary_sha256": "f6879210a7232acd6ffc35f386f18414374a318143570c723b958c988d9581e5"
+}

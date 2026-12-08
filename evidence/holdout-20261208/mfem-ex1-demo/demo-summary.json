@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "backend": "cpu",
+  "level": 128,
+  "input_problem_sha256": "08e9dbfb342ceb08a96c0b8055355297d015dc96a548ad2e14c95e54abcaf5bd",
+  "positive": {
+    "runs": 4,
+    "max_discrete_relative_residual": 1.5506873232638654e-12,
+    "max_boundary_abs_error": 0.0,
+    "passed": true
+  },
+  "negative": {
+    "runs": 4,
+    "all_converged": true,
+    "all_residual_pass": true,
+    "all_rejected_at_boundary": true,
+    "top_boundary_abs_error": 0.125
+  },
+  "official": {
+    "commit": "d964264cdb9a13e94a201b6c236c7721e0c8765f",
+    "source_sha256": "8a5841730522a7e5fb38bd1280c5129935450601f358f01b5b26076b6a2a9f29",
+    "n": 128,
+    "field_max_abs_difference": 1.4516573915157593e-09,
+    "per_run_field_max_abs_difference": {
+      "cpu-1": 1.4516573915157593e-09
+    },
+    "field_abs_tolerance": 5e-08,
+    "field_sha256": "62f2814810ab011122cf5f6c624fe23276ccc2b9403f4a6eb203703a9febac4e"
+  },
+  "artifacts": {
+    "board": "demo-board.png",
+    "official_plot": "demo-official.png",
+    "summary": "demo-summary.md"
+  }
+}

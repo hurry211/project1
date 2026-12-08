@@ -1,0 +1,50 @@
+[
+  {
+    "backend": "cpu",
+    "label": "coarse-early",
+    "squared_error": [
+      0.0063799456981661505,
+      0.006380300673213727
+    ]
+  },
+  {
+    "backend": "cpu",
+    "label": "coarse-resume",
+    "squared_error": [
+      0.006335556493620696,
+      0.006335911468668272
+    ]
+  },
+  {
+    "backend": "cpu",
+    "label": "refined",
+    "squared_error": [
+      0.0004413979297249898,
+      0.000441752904772566
+    ]
+  },
+  {
+    "backend": "cuda",
+    "label": "coarse-early",
+    "squared_error": [
+      0.0063799456981661505,
+      0.006380300673213727
+    ]
+  },
+  {
+    "backend": "cuda",
+    "label": "coarse-resume",
+    "squared_error": [
+      0.006335556493620696,
+      0.006335911468668272
+    ]
+  },
+  {
+    "backend": "cuda",
+    "label": "refined",
+    "squared_error": [
+      0.0004413979297249898,
+      0.000441752904772566
+    ]
+  }
+]

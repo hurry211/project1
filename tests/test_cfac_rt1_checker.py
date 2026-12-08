@@ -142,6 +142,36 @@ def test_exact_acceptance_threshold(eps, accepted):
     assert cert.upper_sq == 25 and cert.accepted is accepted
 
 
+def test_l2_verdict_uses_exact_threshold_and_bound_to_retained_evidence():
+    request = make_request(diffusion=2, epsilon=Q(1, 100))
+    candidate = moments(request, lambda x, y: (3, 3))
+    checker = RT1Checker()
+    threshold = Q(1, 2)
+    cert = checker.verify_l2(request, candidate, candidate.digest(), threshold)
+    assert cert.energy.upper_sq == 9
+    assert not cert.energy.accepted
+    assert cert.upper_sq == Q(1, 4) and cert.status == "PASS"
+    tight = checker.verify_l2(request, candidate, candidate.digest(), threshold - Q(1, 10**80))
+    assert tight.status == "UNDETERMINED"
+    stale = checker.verify_l2(request, candidate, "stale", threshold)
+    assert stale.status == "UNVERIFIED" and stale.upper_sq is None
+    with pytest.raises(ValueError, match="positive"):
+        checker.verify_l2(request, candidate, candidate.digest(), 0)
+
+
+def test_archived_meeting_l2_replay_matches_recorded_verdicts():
+    import json
+    from pathlib import Path
+    from research.cfac.replay_meeting_l2 import replay
+
+    archive = Path(__file__).resolve().parents[1] / "evidence" / "cfac" / "l2-20261208"
+    recorded = json.loads((archive / "cfac-l2-replay-20261208.json").read_text(encoding="utf-8"))
+    rows = list(replay(archive, Q(recorded["tolerance"])))
+    assert rows == recorded["records"]
+    assert sum(r["status"] == "PASS" for r in rows) == 4
+    assert sum(r["status"] == "UNDETERMINED" for r in rows) == 8
+
+
 def test_fail_closed_on_malformed_stale_or_unsupported_receipts():
     r = make_request()
     candidate = moments(r, lambda x, y: (x*x, x*y))

@@ -1,0 +1,167 @@
+#include "mfem.hpp"
+#include <cmath>
+#include <chrono>
+#include <fstream>
+#include <iomanip>
+#include <string>
+using namespace mfem;
+
+constexpr double cx = @L_SHAPE@ ? .46 : .94, cy = @L_SHAPE@ ? .46 : .92;
+
+double radius2(const Vector &p)
+{
+#if @MIXED@
+   return std::pow(p[0]-cx, 2) + std::pow(p[1]-cy, 2);
+#elif @L_SHAPE@
+   return std::pow(p[0]-.5, 2) + std::pow(p[1]-.5, 2);
+#else
+   return std::pow(p[0]-0.34, 2) + std::pow(p[1]-0.61, 2);
+#endif
+}
+
+void export_field(const Mesh &mesh, const GridFunction &u, const char *name)
+{
+   std::ofstream out(name);
+   out << std::setprecision(17);
+   Array<int> dofs, vertices;
+   for (int el = 0; el < mesh.GetNE(); ++el)
+   {
+      mesh.GetElementVertices(el, vertices);
+      for (int vertex : vertices)
+      {
+         u.FESpace()->GetVertexDofs(vertex, dofs);
+         const double *p = mesh.GetVertex(vertex);
+         out << p[0] << ' ' << p[1] << ' ' << u[dofs[0]] << ' ';
+      }
+      out << '\n';
+   }
+   MFEM_VERIFY(out, "Cannot export the leaf field");
+}
+
+int main(int argc, char **argv)
+{
+   if (argc != 2 && argc != 4) { return 2; }
+   Mesh mesh(argv[1], 1, 1);
+   mesh.EnsureNCMesh();
+   H1_FECollection basis(1, 2);
+   FiniteElementSpace space(&mesh, &basis);
+   GridFunction u(&space);
+   u = 0.;
+   using Clock = std::chrono::steady_clock;
+   double refine_transfer = 0.;
+   if (argc == 4)
+   {
+      std::ifstream old_file(argv[2]), mark_file(argv[3]);
+      GridFunction old(&mesh, old_file);
+      MFEM_VERIFY(old.Size() == u.Size(), "Transfer input has a different size");
+      u = old;
+      Array<int> marked;
+      int element;
+      while (mark_file >> element)
+      {
+         MFEM_VERIFY(element >= 0 && element < mesh.GetNE(), "Invalid marked id");
+         marked.Append(element);
+      }
+      MFEM_VERIFY(marked.Size(), "No marks supplied");
+      const auto refine_start = Clock::now();
+      mesh.GeneralRefinement(marked, 1, 1);
+      space.Update();
+      u.Update();
+      refine_transfer = std::chrono::duration<double>(Clock::now()-refine_start).count();
+      export_field(mesh, u, "transferred.dat");
+   }
+   FunctionCoefficient exact([](const Vector &p) { return std::exp(-140*radius2(p)); });
+   FunctionCoefficient source([](const Vector &p)
+   {
+      const double q = 140*radius2(p);
+#if @MIXED@
+      return (560*(1-q)*(1+.3*p[0]+.2*p[1])+280*(.3*(p[0]-cx)+.2*(p[1]-cy)))*std::exp(-q);
+#else
+      return 560*(1-q)*std::exp(-q);
+#endif
+   });
+#if @MIXED@
+   FunctionCoefficient diffusion([](const Vector &p) { return 1+.3*p[0]+.2*p[1]; });
+   FunctionCoefficient neumann([](const Vector &p)
+   {
+      return -280*(p[0]-cx)*(1+.3*p[0]+.2*p[1])*std::exp(-140*radius2(p));
+   });
+   FunctionCoefficient robin([](const Vector &p)
+   {
+      return (-280*(p[1]-cy)*(1+.3*p[0]+.2*p[1])+.8)*std::exp(-140*radius2(p));
+   });
+   ConstantCoefficient beta(.8);
+   const auto &face_rule = IntRules.Get(Geometry::SEGMENT,19);
+   Array<int> right(mesh.bdr_attributes.Max()), top(mesh.bdr_attributes.Max());
+   right = 0; right[@L_SHAPE@ ? 3 : 1] = 1;
+   top = 0; top[2] = 1;
+#else
+   ConstantCoefficient diffusion(1.);
+#endif
+   const auto &rule = IntRules.Get(Geometry::SQUARE, 19);
+   Array<int> boundary(mesh.bdr_attributes.Max()), essential;
+   boundary = 1;
+#if @MIXED@
+   boundary[@L_SHAPE@ ? 3 : 1] = boundary[2] = 0;
+#endif
+   u.ProjectBdrCoefficient(exact, boundary);
+   space.GetEssentialTrueDofs(boundary, essential);
+   LinearForm load(&space);
+   load.AddDomainIntegrator(new DomainLFIntegrator(source, &rule));
+#if @MIXED@
+   auto *nload = new BoundaryLFIntegrator(neumann);
+   auto *rload = new BoundaryLFIntegrator(robin);
+   nload->SetIntRule(&face_rule);
+   rload->SetIntRule(&face_rule);
+   load.AddBoundaryIntegrator(nload,right);
+   load.AddBoundaryIntegrator(rload,top);
+#endif
+   const auto assemble_start=Clock::now();
+   load.Assemble();
+   BilinearForm form(&space);
+#if @MIXED@
+   form.AddDomainIntegrator(new DiffusionIntegrator(diffusion,&rule));
+   form.AddBoundaryIntegrator(new MassIntegrator(beta,&face_rule),top);
+#else
+   form.AddDomainIntegrator(new DiffusionIntegrator(diffusion));
+#endif
+   form.Assemble();
+   OperatorPtr op;
+   Vector x, b;
+   form.FormLinearSystem(essential, u, load, op, x, b, 1);
+   GSSmoother preconditioner(*op.As<SparseMatrix>());
+   CGSolver solver;
+   solver.SetOperator(*op);
+   solver.SetPreconditioner(preconditioner);
+   solver.SetRelTol(1e-12);
+   solver.SetMaxIter(5000);
+   solver.SetPrintLevel(-1);
+   const auto solve_start=Clock::now();
+   solver.Mult(b, x);
+   const auto solve_end=Clock::now();
+   form.RecoverFEMSolution(x, load, u);
+   export_field(mesh, u, "cells.dat");
+   std::ofstream used("used.mesh"), field("sol.gf"), stats("native.json"), edges("boundary.dat");
+   used << std::setprecision(17);
+   field << std::setprecision(17);
+   edges << std::setprecision(17);
+   mesh.Print(used);
+   u.Save(field);
+   Array<int> vertices;
+   for (int el=0; el<mesh.GetNBE(); ++el)
+   {
+      mesh.GetBdrElementVertices(el,vertices);
+      const double *a=mesh.GetVertex(vertices[0]), *b=mesh.GetVertex(vertices[1]);
+      edges << mesh.GetBdrAttribute(el) << ' ' << a[0] << ' ' << a[1] << ' ' << b[0] << ' ' << b[1] << '\n';
+   }
+   stats << std::setprecision(17)
+         << "{\"refine_transfer_s\":" << refine_transfer
+         << ",\"assembly_preconditioner_s\":" << std::chrono::duration<double>(solve_start-assemble_start).count()
+         << ",\"solve_s\":" << std::chrono::duration<double>(solve_end-solve_start).count()
+         << ",";
+   stats << "\"true_dofs\":" << space.GetTrueVSize() << ",\"local_dofs\":" << u.Size()
+         << ",\"iterations\":" << solver.GetNumIterations() << ",\"converged\":"
+         << (solver.GetConverged() ? "true" : "false") << "}\n";
+   return used && field && stats && edges && solver.GetConverged() ? 0 : 4;
+}
+

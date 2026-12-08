@@ -1,0 +1,20 @@
+{
+  "g++": "g++.exe (Rev7, Built by MSYS2 project) 16.2.0",
+  "cmake": "cmake version 4.5.1",
+  "ninja": "1.13.2",
+  "python": "3.13.2 (tags/v3.13.2:4f8bb39, Feb  4 2025, 15:23:48) [MSC v.1942 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "report_dependencies": {
+    "numpy": "2.2.6",
+    "matplotlib": "3.10.7"
+  },
+  "packages": {
+    "mingw-w64-ucrt-x86_64-mfem": "4.10-1",
+    "mingw-w64-ucrt-x86_64-gcc": "16.2.0-7",
+    "mingw-w64-ucrt-x86_64-cmake": "4.5.1-1",
+    "mingw-w64-ucrt-x86_64-ninja": "1.13.2-1"
+  },
+  "expression_dependencies": {
+    "sympy": "1.14.0"
+  }
+}
