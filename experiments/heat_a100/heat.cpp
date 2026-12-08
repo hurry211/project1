@@ -1,4 +1,7 @@
 #include "mfem.hpp"
+#ifdef MFEM_USE_CUDA
+#include <cuda_runtime_api.h>
+#endif
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -18,6 +21,7 @@ double Mode(const Vector &x) { return sin(pi*x[0])*sin(pi*x[1]); }
 
 void Export(Mesh &mesh, GridFunction &field, int p, const string &prefix)
 {
+   field.HostRead();
    ofstream mesh_out(prefix + ".mesh"), gf_out(prefix + ".gf"), cells(prefix + ".csv");
    mesh_out << setprecision(17);
    gf_out << setprecision(17);
@@ -51,6 +55,11 @@ void Export(Mesh &mesh, GridFunction &field, int p, const string &prefix)
 
 int main(int argc, char **argv)
 {
+#ifdef MFEM_USE_MPI
+   Mpi::Init(argc, argv);
+   Hypre::Init();
+   MFEM_VERIFY(Mpi::WorldSize() == 1, "heat_a100 requires one MPI rank");
+#endif
    MFEM_VERIFY(argc == 7, "heat_a100 cpu/cuda n p dt_denominator variable/wrong-constant prefix");
    const string backend = argv[1], variant = argv[5], prefix = argv[6];
    const int n = stoi(argv[2]), p = stoi(argv[3]), denominator = stoi(argv[4]);
@@ -60,6 +69,9 @@ int main(int argc, char **argv)
    MFEM_VERIFY(variant == "variable" || variant == "wrong-constant", "unknown diffusion coefficient");
    const bool wrong = variant == "wrong-constant";
    const double dt = 1.0 / denominator;
+#ifndef MFEM_USE_CUDA
+   MFEM_VERIFY(backend == "cpu", "heat_a100 was built with CPU-only MFEM");
+#endif
    Device device(backend.c_str());
    device.Print();
 
@@ -139,6 +151,13 @@ int main(int argc, char **argv)
       maximum_iterations = max(maximum_iterations, pcg.GetNumIterations());
       maximum_residual = max(maximum_residual, residual);
    }
+#ifdef MFEM_USE_CUDA
+   if (backend == "cuda")
+   {
+      const auto status = cudaDeviceSynchronize();
+      MFEM_VERIFY(status == cudaSuccess, cudaGetErrorString(status));
+   }
+#endif
    const double seconds = elapsed.RealTime();
    FunctionCoefficient lift([](const Vector &x) { return 0.1*final_time*x[0]*x[1]; });
    GridFunction lifted(&space);
