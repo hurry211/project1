@@ -1,0 +1,6 @@
+025d0fbbcf103cc659631e873f5e248cb7ccd4091c68f86af7f19a34da50806c  /home/hby/a100-dual-20261209/cuda-build/mfem-build/libmfem.a
+a25723f1cbf27f351ae371f3a752a4b7b0e7e30fc3f8d62edc1d97fe59881571  /home/hby/a100-dual-20261209/cuda-build/q8-archive/libmfem-q8.a
+53b25eeee94aa8085021195cdefd8508e5db3407cd15e32b4a45edfbf83328f7  /home/hby/a100-dual-20261209/cuda-build/hypre-install/lib/libHYPRE.a
+84b8234380272c5632acca66bffc57150aeda8f7ee0d2efaf59882fc18710f7f  /home/hby/a100-dual-20261209/cuda-build/q8-driver/mfem_weekly
+851e996efb2847e9e15b3a9dfbcfcd71ffef8dfcd024f30a556eff1d9f23ba39  /home/hby/a100-dual-20261209/cuda-build/scaling-driver/mfem_weekly
+cb58506b226c03cbaf2d15f551f95f4ecd86c86b087b4d22194cb9260b6b8978  /home/hby/a100-dual-20261209/cuda-build/heat-driver/heat_a100

@@ -1,0 +1,72 @@
++ export A100_BUILD_DIR=/home/hby/a100-dual-20261209/cuda-build
++ A100_BUILD_DIR=/home/hby/a100-dual-20261209/cuda-build
++ [[ 3 == 3 ]]
+++ cd /home/hby/mfem-weekly-a100-20261206.NJDnPjpY/gpu
+++ pwd
++ previous=/home/hby/mfem-weekly-a100-20261206.NJDnPjpY/gpu
++ printf '%s  %s\n' 025d0fbbcf103cc659631e873f5e248cb7ccd4091c68f86af7f19a34da50806c /home/hby/mfem-weekly-a100-20261206.NJDnPjpY/gpu/mfem-build/libmfem.a
++ sha256sum --check
+/home/hby/mfem-weekly-a100-20261206.NJDnPjpY/gpu/mfem-build/libmfem.a: OK
+++ git -C /home/hby/mfem-weekly-a100-20261206.NJDnPjpY/gpu/mfem-src rev-parse HEAD
++ [[ d964264cdb9a13e94a201b6c236c7721e0c8765f == \d\9\6\4\2\6\4\c\d\b\9\a\1\3\e\9\4\a\2\0\1\b\6\c\2\3\6\c\7\7\2\1\e\0\c\8\7\6\5\f ]]
++ git -C /home/hby/mfem-weekly-a100-20261206.NJDnPjpY/gpu/mfem-src diff --quiet HEAD -- .
++ ln -s /home/hby/mfem-weekly-a100-20261206.NJDnPjpY/gpu/mfem-src /home/hby/mfem-weekly-a100-20261206.NJDnPjpY/gpu/mfem-build /home/hby/mfem-weekly-a100-20261206.NJDnPjpY/gpu/hypre-install /home/hby/a100-dual-20261209/cuda-build/
++ bash /home/hby/a100-dual-20261209/project1/benchmarks/a100_weekly/build-q8.sh
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found CUDAToolkit: /usr/local/cuda-12.6/include (found version "12.6.20") 
+-- Looking for C++ include pthread.h
+-- Looking for C++ include pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /home/hby/a100-dual-20261209/cuda-build/q8-driver
+[ 50%] Building CXX object CMakeFiles/mfem_weekly.dir/driver.cpp.o
+[100%] Linking CXX executable mfem_weekly
+[100%] Built target mfem_weekly
++ cmake -S /home/hby/a100-dual-20261209/project1/benchmarks/a100_weekly -B /home/hby/a100-dual-20261209/cuda-build/scaling-driver -DCMAKE_BUILD_TYPE=Release -DMFEM_DIR=/home/hby/a100-dual-20261209/cuda-build/mfem-build -DCUDAToolkit_ROOT=/usr/local/cuda-12.6
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found CUDAToolkit: /usr/local/cuda-12.6/include (found version "12.6.20") 
+-- Looking for C++ include pthread.h
+-- Looking for C++ include pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /home/hby/a100-dual-20261209/cuda-build/scaling-driver
++ cmake --build /home/hby/a100-dual-20261209/cuda-build/scaling-driver --parallel 8
+[ 50%] Building CXX object CMakeFiles/mfem_weekly.dir/driver.cpp.o
+[100%] Linking CXX executable mfem_weekly
+[100%] Built target mfem_weekly
++ cmake -S /home/hby/a100-dual-20261209/project1/experiments/heat_a100 -B /home/hby/a100-dual-20261209/cuda-build/heat-driver -DCMAKE_BUILD_TYPE=Release -DMFEM_DIR=/home/hby/a100-dual-20261209/cuda-build/mfem-build -DCUDAToolkit_ROOT=/usr/local/cuda-12.6
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found CUDAToolkit: /usr/local/cuda-12.6/include (found version "12.6.20") 
+-- Looking for C++ include pthread.h
+-- Looking for C++ include pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /home/hby/a100-dual-20261209/cuda-build/heat-driver
++ cmake --build /home/hby/a100-dual-20261209/cuda-build/heat-driver --parallel 8
+[ 50%] Building CXX object CMakeFiles/heat_a100.dir/heat.cpp.o
+[100%] Linking CXX executable heat_a100
+[100%] Built target heat_a100

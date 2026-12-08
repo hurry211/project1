@@ -28,5 +28,8 @@ evidence/a100-multirhs-20261206/*.gz binary
 evidence/holdout-20261208/** -text
 evidence/holdout-20261208/SHA256SUMS text eol=lf
 evidence/holdout-20261208/mfem-ex1-demo/*.png binary
+evidence/a100-dual-20261209/** -text
+evidence/a100-dual-20261209/SHA256SUMS text eol=lf
+evidence/a100-dual-20261209/e1-q8-paired/q8_paired.png binary
 experiments/mfem_ex1_local/** text eol=lf
 experiments/mfem_ex1_local/cases/holdout_variable_mixed.reference.txt -text

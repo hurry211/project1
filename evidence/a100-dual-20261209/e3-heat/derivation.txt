@@ -1,0 +1,10 @@
+u = t*x*y/10 + exp(-t)*sin(pi*x)*sin(pi*y)
+kappa = x/2 + 1
+f = -t*y/20 + x*y/10 + pi**2*x*exp(-t)*sin(pi*x)*sin(pi*y) - exp(-t)*sin(pi*x)*sin(pi*y) + 2*pi**2*exp(-t)*sin(pi*x)*sin(pi*y) - pi*exp(-t)*sin(pi*y)*cos(pi*x)/2
+initial = sin(pi*x)*sin(pi*y)
+Dirichlet x=0: 0
+Dirichlet x=1: t*y/10
+Dirichlet y=0: 0
+Dirichlet y=1: t*x/10
+variable lifted RHS = pi**2*x*exp(-t)*sin(pi*x)*sin(pi*y) - exp(-t)*sin(pi*x)*sin(pi*y) + 2*pi**2*exp(-t)*sin(pi*x)*sin(pi*y) - pi*exp(-t)*sin(pi*y)*cos(pi*x)/2
+wrong-constant lifted RHS = -t*y/20 + pi**2*x*exp(-t)*sin(pi*x)*sin(pi*y) - exp(-t)*sin(pi*x)*sin(pi*y) + 2*pi**2*exp(-t)*sin(pi*x)*sin(pi*y) - pi*exp(-t)*sin(pi*y)*cos(pi*x)/2

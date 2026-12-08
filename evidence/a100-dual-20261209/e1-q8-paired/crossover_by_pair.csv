@@ -1,0 +1,13 @@
+load,pair,cumulative_s,cumulative_with_residual_s
+sine,1,10,12
+sine,2,10,10
+sine,3,9,11
+sine,4,10,10
+sine,5,10,10
+sine,6,10,11
+localized,1,10,10
+localized,2,10,11
+localized,3,10,10
+localized,4,10,10
+localized,5,9,10
+localized,6,11,12

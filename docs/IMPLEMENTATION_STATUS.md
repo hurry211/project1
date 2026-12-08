@@ -1,5 +1,9 @@
 # Implementation Status
 
+## Dual-A100 experiments (E1–E3) and mixed-BC CFAC certificates (E4), 2026-12-09
+
+Completed four independently verified experiments on two NVIDIA A100-PCIE-40GB GPUs and exact rational CPU checkers: (E1) 6 ABBA pairs of Q8 sine vs localized multi-RHS on a dedicated idle A100 (`0` peer SM samples, both medians crossing at RHS `10`); (E2) 1- vs 2-GPU MPI+CUDA strong scaling up to `2,146,689` DOFs (`dofs_match=true`, max `L2` rel diff `1.87e-11`, end-to-end speedup `1.92x–2.00x`, Jacobi solve speedup up to `1.64x`); (E3) CUDA Crank–Nicolson variable-diffusion heat equation with independent quadrature (`Q1` order `1.9999`, `Q2` order `2.9992`, `CN` order `1.99999`, wrong-kappa negative control rejected at `280,309x` error); and (E4) exact rational mixed Dirichlet/Neumann Prager–Synge and `L2` upper bounds across all 4 mixed-BC classes (`16/16` bounds valid, finest energy effectivity `1.269–1.529`). [Full report](A100_DUAL_EXPERIMENTS_2026-12-09.md) · [Mixed-BC derivation](CFAC_MIXED_BOUNDARY_DRAFT.md)
+
 ## Holdout verification, CFAC absolute L2 certificates and Q8 selection cost replay, 2026-12-08
 
 Added the labeled Chinese rectangle problem parser, SHA-256 pre-committed holdout analytic reference verification (including the tightened `9e-5` tolerance rejection control), exact rational `RT1Checker.verify_l2` certificates on the homogeneous Dirichlet unit square (`4` PASS / `8` UNDETERMINED at `L2 <= 0.01`), and the 216-solve Q8 multi-RHS pilot selection net-cost replay across sine and localized cohorts. [Report and offline replay commands](HOLDOUT_AND_CFAC_L2_2026-12-08.md) · [Q8 multi-RHS & localized transfer](A100_Q8_MULTIRHS_2026-12-06.md)

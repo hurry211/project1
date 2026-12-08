@@ -1,5 +1,7 @@
 # MFEM scientific agent for verified finite-element studies
 
+双 A100 实测与混合边界误差证书（Q8 同卡 6 对 ABBA 复测、1/2 卡 MPI+CUDA 强扩展、时变变系数热方程时空收敛与错系数负例、混合 Dirichlet/Neumann 精确有理上界）已完成归档与独立离线复算验收。[双卡与 E1–E4 总报告](docs/A100_DUAL_EXPERIMENTS_2026-12-09.md) · [混合边界推导](docs/CFAC_MIXED_BOUNDARY_DRAFT.md)
+
 中文题目入口与留出参考解冻结复核、收紧容差超差拦截、CFAC 单位方形绝对 `L²` 容差认证与 Q8 多右端项选型净成本回放已归档并支持离线重验。[实验报告与复核命令](docs/HOLDOUT_AND_CFAC_L2_2026-12-08.md) · [Q8 多右端项与局部载荷选型](docs/A100_Q8_MULTIRHS_2026-12-06.md)
 
 单卡 A100 实测覆盖三维 Q2/Q4/Q8 部分装配和三种预条件器，以及同精度下的 CPU/A100 AMR 对照。[实验报告、逐次数据与复跑命令](docs/A100_POISSON_AMR_2026-12-06.md)

@@ -1,0 +1,479 @@
+{
+  "e4": {
+    "cases": 4,
+    "levels": [
+      4,
+      8,
+      16,
+      32
+    ],
+    "total_runs": 16,
+    "all_energy_bounds_valid": true,
+    "all_l2_bounds_valid": true,
+    "finest_energy_effectivity_range": [
+      1.2693648051944506,
+      1.5290156324020123
+    ],
+    "status": "DONE"
+  },
+  "notes": "Temporal error uses a supplementary dt=1/2048 run on the frozen Q2 n=128 grid. E2 measures total MPI-inclusive times and contains no instrumentation of host staging alone. An E1 wait may time out after 300 seconds; such a result is marked PARTIAL.",
+  "e1": {
+    "pairs": 6,
+    "status": "DONE",
+    "other_process_sm_positive_samples": 0,
+    "max_residual": 6.467587049647832e-12,
+    "crossover_sine": [
+      10,
+      10,
+      9,
+      10,
+      10,
+      10
+    ],
+    "crossover_localized": [
+      10,
+      10,
+      10,
+      10,
+      9,
+      11
+    ]
+  },
+  "e2": {
+    "status": "DONE",
+    "dofs_match": true,
+    "max_rel_l2_diff": 1.86818483152032e-11,
+    "cases": [
+      {
+        "n": 48,
+        "p": 2,
+        "method": "jacobi",
+        "dofs": 912673,
+        "dofs_match": true,
+        "max_rel_l2_diff": 9.400189560297437e-14,
+        "max_iteration_diff": 0,
+        "max_residual": 5.011076921366927e-13,
+        "times": {
+          "1": {
+            "mesh_s": 0.686689739000002,
+            "assembly_s": 16.36380701599998,
+            "setup_s": 0.0017721809999926563,
+            "first_s": 0.019643711,
+            "reused_s": 0.020258235999999985,
+            "end_to_end_s": 16.907176731999996
+          },
+          "2": {
+            "mesh_s": 0.44805671700000005,
+            "assembly_s": 8.167468630999998,
+            "setup_s": 0.0015007470000085732,
+            "first_s": 0.019848653,
+            "reused_s": 0.02108308,
+            "end_to_end_s": 8.793091292
+          }
+        },
+        "speedup_efficiency": {
+          "first_s": {
+            "speedup": 0.9896747653354613,
+            "efficiency": 0.49483738266773064
+          },
+          "reused_s": {
+            "speedup": 0.9608764943262552,
+            "efficiency": 0.4804382471631276
+          },
+          "end_to_end_s": {
+            "speedup": 1.9227796198797837,
+            "efficiency": 0.9613898099398919
+          }
+        },
+        "peak_gpu_mib": {
+          "1": {
+            "A": 1470
+          },
+          "2": {
+            "A": 982,
+            "B": 984
+          }
+        },
+        "passed": true
+      },
+      {
+        "n": 48,
+        "p": 2,
+        "method": "lor-amg",
+        "dofs": 912673,
+        "dofs_match": true,
+        "max_rel_l2_diff": 4.0176152641200843e-13,
+        "max_iteration_diff": 0,
+        "max_residual": 4.520282520946571e-12,
+        "times": {
+          "1": {
+            "mesh_s": 0.46368219699999713,
+            "assembly_s": 15.987255555000019,
+            "setup_s": 0.6726471169999968,
+            "first_s": 0.158614473,
+            "reused_s": 0.129081718,
+            "end_to_end_s": 17.526205467000004
+          },
+          "2": {
+            "mesh_s": 0.4455954899999952,
+            "assembly_s": 7.7918050600000015,
+            "setup_s": 0.3335911009999961,
+            "first_s": 0.28409399,
+            "reused_s": 0.278081116,
+            "end_to_end_s": 8.854836524
+          }
+        },
+        "speedup_efficiency": {
+          "first_s": {
+            "speedup": 0.55831689012499,
+            "efficiency": 0.279158445062495
+          },
+          "reused_s": {
+            "speedup": 0.4641872841160491,
+            "efficiency": 0.23209364205802455
+          },
+          "end_to_end_s": {
+            "speedup": 1.9792805230788024,
+            "efficiency": 0.9896402615394012
+          }
+        },
+        "peak_gpu_mib": {
+          "1": {
+            "A": 3610
+          },
+          "2": {
+            "A": 2474,
+            "B": 2572
+          }
+        },
+        "passed": true
+      },
+      {
+        "n": 64,
+        "p": 2,
+        "method": "jacobi",
+        "dofs": 2146689,
+        "dofs_match": true,
+        "max_rel_l2_diff": 1.4801001541232643e-12,
+        "max_iteration_diff": 0,
+        "max_residual": 4.069111295805738e-13,
+        "times": {
+          "1": {
+            "mesh_s": 1.1105398740000112,
+            "assembly_s": 34.977560374999996,
+            "setup_s": 0.004148347999944235,
+            "first_s": 0.045388309,
+            "reused_s": 0.047649935000000004,
+            "end_to_end_s": 36.20412332500001
+          },
+          "2": {
+            "mesh_s": 0.7541498060000009,
+            "assembly_s": 17.460381957000003,
+            "setup_s": 0.002992911999996295,
+            "first_s": 0.0279627,
+            "reused_s": 0.029085080000000003,
+            "end_to_end_s": 18.311725027
+          }
+        },
+        "speedup_efficiency": {
+          "first_s": {
+            "speedup": 1.623173334477715,
+            "efficiency": 0.8115866672388575
+          },
+          "reused_s": {
+            "speedup": 1.6382947889433346,
+            "efficiency": 0.8191473944716673
+          },
+          "end_to_end_s": {
+            "speedup": 1.9771006429824767,
+            "efficiency": 0.9885503214912383
+          }
+        },
+        "peak_gpu_mib": {
+          "1": {
+            "A": 2762
+          },
+          "2": {
+            "A": 1690,
+            "B": 1726
+          }
+        },
+        "passed": true
+      },
+      {
+        "n": 64,
+        "p": 2,
+        "method": "lor-amg",
+        "dofs": 2146689,
+        "dofs_match": true,
+        "max_rel_l2_diff": 1.3218539320341498e-12,
+        "max_iteration_diff": 0,
+        "max_residual": 6.782127659151142e-12,
+        "times": {
+          "1": {
+            "mesh_s": 1.0292820679999863,
+            "assembly_s": 34.64668137499996,
+            "setup_s": 0.8143893979999461,
+            "first_s": 0.265975145,
+            "reused_s": 0.265596261,
+            "end_to_end_s": 36.890199087999974
+          },
+          "2": {
+            "mesh_s": 0.7678219310000003,
+            "assembly_s": 17.332673242000013,
+            "setup_s": 0.48974364200000764,
+            "first_s": 0.41019753699999995,
+            "reused_s": 0.41039811800000003,
+            "end_to_end_s": 18.990120006000012
+          }
+        },
+        "speedup_efficiency": {
+          "first_s": {
+            "speedup": 0.6484074647186389,
+            "efficiency": 0.32420373235931943
+          },
+          "reused_s": {
+            "speedup": 0.6471673464155603,
+            "efficiency": 0.32358367320778014
+          },
+          "end_to_end_s": {
+            "speedup": 1.9425995768507178,
+            "efficiency": 0.9712997884253589
+          }
+        },
+        "peak_gpu_mib": {
+          "1": {
+            "A": 7168
+          },
+          "2": {
+            "A": 4662,
+            "B": 4114
+          }
+        },
+        "passed": true
+      },
+      {
+        "n": 24,
+        "p": 4,
+        "method": "jacobi",
+        "dofs": 912673,
+        "dofs_match": true,
+        "max_rel_l2_diff": 1.3302211336376723e-13,
+        "max_iteration_diff": 0,
+        "max_residual": 6.388732843248643e-13,
+        "times": {
+          "1": {
+            "mesh_s": 0.07475573899999688,
+            "assembly_s": 8.330965946,
+            "setup_s": 0.0010661099999964563,
+            "first_s": 0.034794084,
+            "reused_s": 0.035940962,
+            "end_to_end_s": 8.441027282999997
+          },
+          "2": {
+            "mesh_s": 0.05908650199999954,
+            "assembly_s": 3.310781911999996,
+            "setup_s": 0.0011864420000016196,
+            "first_s": 0.032793418000000005,
+            "reused_s": 0.033068807,
+            "end_to_end_s": 3.4091066929999982
+          }
+        },
+        "speedup_efficiency": {
+          "first_s": {
+            "speedup": 1.0610081571856889,
+            "efficiency": 0.5305040785928444
+          },
+          "reused_s": {
+            "speedup": 1.0868539043455665,
+            "efficiency": 0.5434269521727833
+          },
+          "end_to_end_s": {
+            "speedup": 2.476023205824612,
+            "efficiency": 1.238011602912306
+          }
+        },
+        "peak_gpu_mib": {
+          "1": {
+            "A": 968
+          },
+          "2": {
+            "A": 734,
+            "B": 734
+          }
+        },
+        "passed": true
+      },
+      {
+        "n": 24,
+        "p": 4,
+        "method": "lor-amg",
+        "dofs": 912673,
+        "dofs_match": true,
+        "max_rel_l2_diff": 8.15161724664555e-12,
+        "max_iteration_diff": 0,
+        "max_residual": 4.1862989273189296e-12,
+        "times": {
+          "1": {
+            "mesh_s": 0.07701453399999991,
+            "assembly_s": 6.776544328,
+            "setup_s": 0.4152770660000016,
+            "first_s": 0.15330401600000002,
+            "reused_s": 0.129052898,
+            "end_to_end_s": 7.613900797999989
+          },
+          "2": {
+            "mesh_s": 0.0542831260000014,
+            "assembly_s": 3.303245268999998,
+            "setup_s": 0.2970950020000007,
+            "first_s": 0.2270466069999999,
+            "reused_s": 0.21924657199999997,
+            "end_to_end_s": 3.8927392010000013
+          }
+        },
+        "speedup_efficiency": {
+          "first_s": {
+            "speedup": 0.6752094560038947,
+            "efficiency": 0.33760472800194735
+          },
+          "reused_s": {
+            "speedup": 0.5886199123788354,
+            "efficiency": 0.2943099561894177
+          },
+          "end_to_end_s": {
+            "speedup": 1.9559236837762115,
+            "efficiency": 0.9779618418881058
+          }
+        },
+        "peak_gpu_mib": {
+          "1": {
+            "A": 2830
+          },
+          "2": {
+            "A": 2164,
+            "B": 2302
+          }
+        },
+        "passed": true
+      },
+      {
+        "n": 32,
+        "p": 4,
+        "method": "jacobi",
+        "dofs": 2146689,
+        "dofs_match": true,
+        "max_rel_l2_diff": 6.702407256429524e-13,
+        "max_iteration_diff": 0,
+        "max_residual": 4.745045565859012e-13,
+        "times": {
+          "1": {
+            "mesh_s": 0.38499027299999966,
+            "assembly_s": 15.616996399000001,
+            "setup_s": 0.0024512100000038117,
+            "first_s": 0.076247146,
+            "reused_s": 0.07873484,
+            "end_to_end_s": 16.082431178
+          },
+          "2": {
+            "mesh_s": 0.11994883500000242,
+            "assembly_s": 7.847929963999999,
+            "setup_s": 0.002204519000002847,
+            "first_s": 0.056143238000000005,
+            "reused_s": 0.057612891000000006,
+            "end_to_end_s": 8.034139019000001
+          }
+        },
+        "speedup_efficiency": {
+          "first_s": {
+            "speedup": 1.3580824461888001,
+            "efficiency": 0.6790412230944001
+          },
+          "reused_s": {
+            "speedup": 1.3666184534985406,
+            "efficiency": 0.6833092267492703
+          },
+          "end_to_end_s": {
+            "speedup": 2.0017616249814107,
+            "efficiency": 1.0008808124907054
+          }
+        },
+        "peak_gpu_mib": {
+          "1": {
+            "A": 1624
+          },
+          "2": {
+            "A": 1122,
+            "B": 1124
+          }
+        },
+        "passed": true
+      },
+      {
+        "n": 32,
+        "p": 4,
+        "method": "lor-amg",
+        "dofs": 2146689,
+        "dofs_match": true,
+        "max_rel_l2_diff": 1.86818483152032e-11,
+        "max_iteration_diff": 0,
+        "max_residual": 5.767773086059942e-12,
+        "times": {
+          "1": {
+            "mesh_s": 0.3775994810000043,
+            "assembly_s": 15.605457953000005,
+            "setup_s": 0.7977783199999919,
+            "first_s": 0.234753616,
+            "reused_s": 0.215408016,
+            "end_to_end_s": 17.123973812000003
+          },
+          "2": {
+            "mesh_s": 0.14642184699999916,
+            "assembly_s": 7.860534051999991,
+            "setup_s": 0.46082175399999414,
+            "first_s": 0.409246818,
+            "reused_s": 0.406167265,
+            "end_to_end_s": 8.877448533999996
+          }
+        },
+        "speedup_efficiency": {
+          "first_s": {
+            "speedup": 0.5736235583876916,
+            "efficiency": 0.2868117791938458
+          },
+          "reused_s": {
+            "speedup": 0.5303431235404951,
+            "efficiency": 0.26517156177024753
+          },
+          "end_to_end_s": {
+            "speedup": 1.9289296633392357,
+            "efficiency": 0.9644648316696178
+          }
+        },
+        "peak_gpu_mib": {
+          "1": {
+            "A": 4924
+          },
+          "2": {
+            "A": 3376,
+            "B": 3360
+          }
+        },
+        "passed": true
+      }
+    ]
+  },
+  "e3": {
+    "q1_order": 1.9999190222551995,
+    "q2_order": 2.99923376425261,
+    "cn_order": 1.9999880719917538,
+    "negative_rejected": true,
+    "cn_orders": [
+      1.9995680962418743,
+      1.9998945737357645,
+      1.9999734865126793,
+      1.9999880719917538
+    ],
+    "negative_error_ratio": 280308.6391998082,
+    "status": "DONE"
+  }
+}
