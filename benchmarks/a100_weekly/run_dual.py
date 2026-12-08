@@ -253,7 +253,7 @@ def main():
                 commands.append(first.removeprefix("command="))
         if commands:
             with (directory / "REPORT.md").open("a", encoding="utf-8") as handle:
-                handle.write("\n## Captured commands\n\n\`\`\`bash\n" + "\n".join(commands) + "\n\`\`\`\n")
+                handle.write("\n## Captured commands\n\n```bash\n" + "\n".join(commands) + "\n```\n")
         acceptance[key] = result
         print(f"{utc()} {key} {result['status']}", flush=True)
     save_json(root / "ACCEPTANCE.json", acceptance)
