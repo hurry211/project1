@@ -41,7 +41,7 @@ def environment(root, build, binaries):
         "nvidia-smi-q.txt": ["nvidia-smi", "-q"],
         "gpus.csv": ["nvidia-smi", "--query-gpu=index,uuid,name,memory.used,utilization.gpu", "--format=csv"],
         "compute-processes-before.csv": [
-            "nvidia-smi", "--query-compute-apps=gpu_uuid,pid,used_memory", "--format=csv"],
+            "nvidia-smi", "--query-compute-apps=gpu_uuid,pid,used_gpu_memory", "--format=csv"],
         "pmon-before.txt": ["nvidia-smi", "pmon", "-c", "10", "-s", "um"],
         "nvcc.txt": [str(CUDA_HOME / "bin" / "nvcc"), "--version"],
         "mpi.txt": ["mpirun", "--version"],
@@ -61,7 +61,7 @@ def environment(root, build, binaries):
     lines = [line for line in text.splitlines() if "GPU_AWARE_MPI" in line or "HYPRE_USING_CUDA" in line]
     (folder / "hypre-cuda-config.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     if ("#define HYPRE_USING_CUDA" not in text
-            or any(line.startswith("#define HYPRE_USING_GPU_AWARE_MPI") for line in lines)):
+            or any(line.startswith("#define ") and "GPU_AWARE_MPI" in line for line in lines)):
         raise ValueError("HYPRE configuration differs from the frozen CUDA build")
 
 
@@ -192,9 +192,11 @@ def inventory(root):
     paths = sorted(path for path in root.rglob("*") if path.is_file() and path.name != "SHA256SUMS")
     with (root / "SHA256SUMS").open("x", encoding="ascii", newline="\n") as manifest:
         for path in paths:
+            sha = hashlib.sha256()
             with path.open("rb") as handle:
-                digest = hashlib.file_digest(handle, "sha256").hexdigest()
-            print(f"{digest}  {path.relative_to(root).as_posix()}", file=manifest)
+                for block in iter(lambda: handle.read(1024 * 1024), b""):
+                    sha.update(block)
+            print(f"{sha.hexdigest()}  {path.relative_to(root).as_posix()}", file=manifest)
 
 
 def main():
