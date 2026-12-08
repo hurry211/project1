@@ -3,12 +3,18 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
+#ifdef _WIN32
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
 
 using namespace mfem;
 using namespace std;
@@ -127,7 +133,8 @@ struct SolveResult
    double residual;
 };
 
-SolveResult Solve(Operator &a, Solver &prec, const Vector &b, Vector &x, bool use_initial)
+SolveResult Solve(Operator &a, Solver &prec, const Vector &b, Vector &x, bool use_initial,
+                  bool distributed = false)
 {
    CGSolver cg(MPI_COMM_WORLD);
    cg.iterative_mode = use_initial;
@@ -139,6 +146,7 @@ SolveResult Solve(Operator &a, Solver &prec, const Vector &b, Vector &x, bool us
    cg.SetPreconditioner(prec);
    if (!use_initial) { x = 0.0; }
    Sync();
+   if (distributed) { MPI_Barrier(MPI_COMM_WORLD); }
    StopWatch clock;
    clock.Start();
    cg.Mult(b, x);
@@ -147,7 +155,9 @@ SolveResult Solve(Operator &a, Solver &prec, const Vector &b, Vector &x, bool us
    Vector r(b.Size());
    a.Mult(x, r);
    r -= b;
-   const double residual = r.Norml2() / b.Norml2();
+   const double residual = distributed ?
+       sqrt(InnerProduct(MPI_COMM_WORLD, r, r) / InnerProduct(MPI_COMM_WORLD, b, b)) :
+       r.Norml2() / b.Norml2();
    MFEM_VERIFY(cg.GetConverged() && std::isfinite(residual) && residual <= 3e-10,
                "PCG validation failed, true relative residual = " << residual);
    return {cg.GetNumIterations(), elapsed, residual};
@@ -348,6 +358,112 @@ void Fixed(int n, int p, const string &method, int repetitions, const string &fi
    }
 }
 
+
+
+void Scaling(int n, int p, const string &method, int repeats, int local_rank)
+{
+   const MPI_Comm comm = MPI_COMM_WORLD;
+   const int rank = Mpi::WorldRank(), ranks = Mpi::WorldSize();
+   ConstantCoefficient one(1.0);
+   FunctionCoefficient exact([](const Vector &x) { return Wave(x, false); });
+   FunctionCoefficient rhs([](const Vector &x) { return Wave(x, true); });
+   const IntegrationRule &rule = IntRules.Get(Geometry::CUBE, 2*p+8);
+   const IntegrationRule *errors[Geometry::NumGeom] = {};
+   errors[Geometry::CUBE] = &rule;
+   const auto phase_start = [&]()
+   {
+      Sync();
+      MPI_Barrier(comm);
+      return MPI_Wtime();
+   };
+#ifdef _WIN32
+   const int pid = _getpid();
+#else
+   const int pid = getpid();
+#endif
+   for (int rep = 0; rep <= repeats; ++rep)
+   {
+      const double start = phase_start();
+      Mesh mesh = Mesh::MakeCartesian3D(n, n, n, Element::HEXAHEDRON, 1.0, 1.0, 1.0);
+      ParMesh parallel(comm, mesh);
+      H1_FECollection collection(p, 3);
+      ParFiniteElementSpace space(&parallel, &collection);
+      const auto dofs = space.GlobalTrueVSize();
+      Array<int> boundary(parallel.bdr_attributes.Max()), ess;
+      boundary = 1;
+      space.GetEssentialTrueDofs(boundary, ess);
+      const double mesh_s = MPI_Wtime() - start;
+
+      const double assembly_start = phase_start();
+      ParGridFunction field(&space);
+      field = 0.0;
+      ParLinearForm load(&space);
+      load.AddDomainIntegrator(new DomainLFIntegrator(rhs, &rule));
+      load.Assemble();
+      ParBilinearForm form(&space);
+      form.SetAssemblyLevel(AssemblyLevel::PARTIAL);
+      form.AddDomainIntegrator(new DiffusionIntegrator(one));
+      form.Assemble();
+      OperatorHandle op;
+      Vector x, b;
+      form.FormLinearSystem(ess, field, load, op, x, b);
+      Sync();
+      const double assembly_s = MPI_Wtime() - assembly_start;
+
+      const double setup_start = phase_start();
+      unique_ptr<ParLORDiscretization> lor;
+      unique_ptr<Solver> prec;
+      if (method == "jacobi")
+      {
+         prec = make_unique<OperatorJacobiSmoother>(form, ess);
+      }
+      else
+      {
+         lor = make_unique<ParLORDiscretization>(space);
+         lor->AssembleSystem(form, ess);
+         auto amg = make_unique<HypreBoomerAMG>(lor->GetAssembledMatrix());
+         ReadyAMG(*amg);
+         prec = std::move(amg);
+      }
+      Sync();
+      const double setup_s = MPI_Wtime() - setup_start;
+
+      const auto first = Solve(*op, *prec, b, x, false, true);
+      Sync();
+      const double end_to_end_s = MPI_Wtime() - start;
+      const auto reused = Solve(*op, *prec, b, x, false, true);
+      form.RecoverFEMSolution(x, load, field);
+      const double error = field.ComputeL2Error(exact, errors);
+      MFEM_VERIFY(isfinite(error) && error <= 0.1, "manufactured error exceeds tolerance");
+
+      const double local[] = {mesh_s, assembly_s, setup_s, first.seconds, reused.seconds, end_to_end_s};
+      constexpr int phases = sizeof(local) / sizeof(local[0]);
+      vector<double> times(ranks * phases);
+      double maximum[phases];
+      MPI_Gather(local, phases, MPI_DOUBLE, times.data(), phases, MPI_DOUBLE, 0, comm);
+      MPI_Reduce(local, maximum, phases, MPI_DOUBLE, MPI_MAX, 0, comm);
+      const int identity[] = {local_rank, pid};
+      vector<int> identities(ranks * 2);
+      MPI_Gather(identity, 2, MPI_INT, identities.data(), 2, MPI_INT, 0, comm);
+      if (rank == 0)
+      {
+         const auto emit = [&](int r, int gpu, int process, const double *values)
+         {
+            cout << "scaling," << method << ',' << n << ',' << p << ',' << ranks << ','
+                 << rep << ',' << r << ',' << gpu << ',' << process << ',' << dofs;
+            for (int i = 0; i < phases; ++i) { cout << ',' << values[i]; }
+            cout << ',' << first.iterations << ',' << first.residual << ','
+                 << reused.iterations << ',' << reused.residual << ',' << error << endl;
+         };
+         for (int r = 0; r < ranks; ++r)
+         {
+            emit(r, identities[2*r], identities[2*r + 1], &times[r * phases]);
+         }
+         emit(-1, -1, -1, maximum);
+      }
+   }
+}
+
 void ExportQuadField(ParMesh &mesh, ParGridFunction &field, const string &path)
 {
    ofstream out(path);
@@ -508,16 +624,41 @@ int main(int argc, char **argv)
 {
    const auto process_start = chrono::steady_clock::now();
    Mpi::Init(argc, argv);
-   Hypre::Init();
-   MFEM_VERIFY(Mpi::WorldSize() == 1, "this benchmark requires one MPI rank");
-   MFEM_VERIFY(argc >= 3, "expected fixed/amr and cpu/cuda");
+   MFEM_VERIFY(argc >= 3, "expected a benchmark mode and cpu/cuda");
    const string mode = argv[1], backend = argv[2];
    MFEM_VERIFY(backend == "cuda" || backend == "cpu", "unknown backend");
    on_gpu = backend == "cuda";
-   Device device(backend.c_str());
-   device.Print();
+   const bool scaling = mode == "scaling";
+   MFEM_VERIFY(scaling || Mpi::WorldSize() == 1, "this benchmark mode requires one MPI rank");
+   int local_rank = 0;
+   if (scaling)
+   {
+      const char *env = getenv("OMPI_COMM_WORLD_LOCAL_RANK");
+      MFEM_VERIFY(env || Mpi::WorldSize() == 1, "missing Open MPI local rank");
+      if (env) { local_rank = stoi(env); }
+      if (on_gpu)
+      {
+         int visible_devices = 0;
+         const auto status = cudaGetDeviceCount(&visible_devices);
+         MFEM_VERIFY(status == cudaSuccess, cudaGetErrorString(status));
+         MFEM_VERIFY(local_rank >= 0 && local_rank < visible_devices, "local rank has no visible CUDA device");
+      }
+   }
+   if (!scaling) { Hypre::Init(); }
+   Device device(backend.c_str(), local_rank);
+   if (scaling) { Hypre::Init(); }
+   if (Mpi::WorldRank() == 0) { device.Print(); }
    cout << setprecision(17);
-   if (mode == "fixed")
+   if (scaling)
+   {
+      MFEM_VERIFY(argc == 7, "scaling cpu/cuda n p jacobi/lor-amg repeats");
+      const string method = argv[5];
+      const int n = stoi(argv[3]), p = stoi(argv[4]), repeats = stoi(argv[6]);
+      MFEM_VERIFY(n > 0 && (p == 2 || p == 4) && repeats > 0, "invalid scaling grid or repetitions");
+      MFEM_VERIFY(method == "jacobi" || method == "lor-amg", "unknown scaling preconditioner");
+      Scaling(n, p, method, repeats, local_rank);
+   }
+   else if (mode == "fixed")
    {
       MFEM_VERIFY(argc == 8, "fixed cpu/cuda n p jacobi/lor-amg/p-mg/full repeats field_path");
       const string method = argv[5];
