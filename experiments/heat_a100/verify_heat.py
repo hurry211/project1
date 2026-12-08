@@ -159,9 +159,9 @@ def analyze(root, write=True):
 
     report = ["# E3 — Manufactured variable-diffusion heat equation", "",
               "Verify spatial and temporal accuracy on the unit square through T=0.5.",
-              "Q1/Q2 PA with CUDA, PCG+Jacobi at 1e-12, hand-written Crank–Nicolson.",
+              "Q1/Q2 PA, PCG+Jacobi at 1e-12, hand-written Crank–Nicolson.",
               "The exact boundary lift xy*t/10 leaves a homogeneous system. The forcing uses endpoint averaging.",
-              "Every raw log includes the exact invocation, one record per time step and the MFEM L² error.",
+              "The raw logs record the active backend, one record per time step and the MFEM L² error.",
               "The companion CSV exports the mesh cell bounds and nodal field for independent tensor Gauss quadrature.",
               "", "| Case | MFEM L² | Independent L² | Time-only L² | Rate |",
               "| --- | ---: | ---: | ---: | ---: |"]
