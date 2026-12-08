@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -53,6 +54,8 @@ def environment(root, build, binaries):
     }
     for filename, cmd in commands.items():
         capture(cmd, folder / filename)
+    if (build / "build.log").exists():
+        shutil.copyfile(build / "build.log", folder / "build.log")
     archives = [build / "mfem-build" / "libmfem.a", build / "q8-archive" / "libmfem-q8.a",
                 *sorted((build / "hypre-install" / "lib").glob("libHYPRE.*")), *binaries]
     capture(["sha256sum", *map(str, archives)], folder / "build-hashes.txt")
@@ -241,6 +244,16 @@ def main():
                 (directory / "REPORT.md").write_text(
                     f"# {key.upper()}\n\nCapture or analysis failed.\n\n{exc}\n"
                     "\nThe raw directory retains the recorded commands and solver output.\n", encoding="utf-8")
+        raw_paths = sorted((directory / "raw").glob("*.log"))
+        commands = []
+        for path in raw_paths:
+            with path.open(encoding="utf-8") as handle:
+                first = handle.readline().strip()
+            if first.startswith("command="):
+                commands.append(first.removeprefix("command="))
+        if commands:
+            with (directory / "REPORT.md").open("a", encoding="utf-8") as handle:
+                handle.write("\n## Captured commands\n\n\`\`\`bash\n" + "\n".join(commands) + "\n\`\`\`\n")
         acceptance[key] = result
         print(f"{utc()} {key} {result['status']}", flush=True)
     save_json(root / "ACCEPTANCE.json", acceptance)
