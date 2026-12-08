@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.18)
+project(mfem_crank_nicolson LANGUAGES CXX)
+find_package(MFEM CONFIG REQUIRED)
+add_executable(heat_a100 heat.cpp)
+target_link_libraries(heat_a100 PRIVATE mfem)
+target_compile_features(heat_a100 PRIVATE cxx_std_17)
