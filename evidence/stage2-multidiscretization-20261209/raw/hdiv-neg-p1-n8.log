@@ -1,0 +1,5 @@
+command=/home/hby/a100-dual-20261209/cuda-build/stage2-driver/stage2_a100 hdiv cuda 8 1 wrong-alpha /home/hby/a100-dual-20261209/stage2-multidiscretization-20261209/fields/hdiv-neg-p1-n8
+Device configuration: cuda,cpu
+Memory configuration: host-std,cuda
+Use GPU-aware MPI:    no
+stage2,hdiv,8,1,wrong-alpha,1728,10,1.8723059531794836e-13,4.9186598043892653,0.12680693599999993

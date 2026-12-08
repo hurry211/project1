@@ -1,0 +1,8 @@
+command=/home/hby/a100-dual-20261209/cuda-build/stage2-driver/stage2_a100 nonlinear cuda 32 2 linearized-bug /home/hby/a100-dual-20261209/stage2-multidiscretization-20261209/fields/nonlinear-neg-p2-n32
+Device configuration: cuda,cpu
+Memory configuration: host-std,cuda
+Use GPU-aware MPI:    no
+newton_step,0,1
+newton_step,1,2.5534018966330956e-10
+newton_step,2,8.7255275385414414e-14
+stage2,nonlinear,32,2,linearized-bug,4225,2,8.7255275385414414e-14,0.20833287984702495,0.30183591000000004

@@ -1,0 +1,5 @@
+command=/home/hby/a100-dual-20261209/cuda-build/stage2-driver/stage2_a100 hcurl cuda 8 2 wrong-mass /home/hby/a100-dual-20261209/stage2-multidiscretization-20261209/fields/hcurl-neg-p2-n8
+Device configuration: cuda,cpu
+Memory configuration: host-std,cuda
+Use GPU-aware MPI:    no
+stage2,hcurl,8,2,wrong-mass,13872,20,3.3741581219178022e-12,0.061084371111428372,0.14156675900000001

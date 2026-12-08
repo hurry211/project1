@@ -1,0 +1,5 @@
+command=/home/hby/a100-dual-20261209/cuda-build/stage2-driver/stage2_a100 hcurl cuda 4 2 nominal /home/hby/a100-dual-20261209/stage2-multidiscretization-20261209/fields/hcurl-p2-n4
+Device configuration: cuda,cpu
+Memory configuration: host-std,cuda
+Use GPU-aware MPI:    no
+stage2,hcurl,4,2,nominal,1944,18,9.165991346493002e-13,0.0033422290298014187,0.081816259999999974

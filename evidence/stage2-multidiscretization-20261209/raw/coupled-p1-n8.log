@@ -1,0 +1,5 @@
+command=/home/hby/a100-dual-20261209/cuda-build/stage2-driver/stage2_a100 coupled cuda 8 1 nominal /home/hby/a100-dual-20261209/stage2-multidiscretization-20261209/fields/coupled-p1-n8
+Device configuration: cuda,cpu
+Memory configuration: host-std,cuda
+Use GPU-aware MPI:    no
+stage2,coupled,8,1,nominal,162,14,2.3907484492177339e-12,0.0072373277830672465,0.024336316532972423,0.034609388000000005

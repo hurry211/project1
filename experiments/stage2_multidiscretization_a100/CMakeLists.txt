@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.18)
+project(mfem_stage2_multidiscretization_a100 LANGUAGES CXX)
+find_package(MFEM CONFIG REQUIRED)
+find_package(CUDAToolkit REQUIRED)
+add_executable(stage2_a100 stage2_a100.cpp)
+target_link_libraries(stage2_a100 PRIVATE mfem CUDA::cudart)
+target_compile_features(stage2_a100 PRIVATE cxx_std_17)

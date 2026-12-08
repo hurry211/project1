@@ -1,0 +1,12 @@
+command=/home/hby/a100-dual-20261209/cuda-build/stage2-driver/stage2_a100 nonlinear cuda 32 2 nominal /home/hby/a100-dual-20261209/stage2-multidiscretization-20261209/fields/nonlinear-p2-n32
+Device configuration: cuda,cpu
+Memory configuration: host-std,cuda
+Use GPU-aware MPI:    no
+newton_step,0,1
+newton_step,1,3.4075408114748904
+newton_step,2,0.84488286675292845
+newton_step,3,0.10738242321067917
+newton_step,4,0.0020434319170009388
+newton_step,5,6.0839237601784291e-07
+newton_step,6,3.9149156004956975e-13
+stage2,nonlinear,32,2,nominal,4225,6,3.9149156004956975e-13,3.8473512450660684e-06,0.76959954100000005

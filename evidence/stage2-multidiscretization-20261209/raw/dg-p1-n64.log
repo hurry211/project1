@@ -1,0 +1,5 @@
+command=/home/hby/a100-dual-20261209/cuda-build/stage2-driver/stage2_a100 dg cuda 64 1 nominal /home/hby/a100-dual-20261209/stage2-multidiscretization-20261209/fields/dg-p1-n64
+Device configuration: cuda,cpu
+Memory configuration: host-std,cuda
+Use GPU-aware MPI:    no
+stage2,dg,64,1,nominal,16384,43,2.964364828364756e-11,0.00011855134343907083,0.061811229999999995

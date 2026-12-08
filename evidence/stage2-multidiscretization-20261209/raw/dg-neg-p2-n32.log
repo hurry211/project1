@@ -1,0 +1,5 @@
+command=/home/hby/a100-dual-20261209/cuda-build/stage2-driver/stage2_a100 dg cuda 32 2 wrong-coeff /home/hby/a100-dual-20261209/stage2-multidiscretization-20261209/fields/dg-neg-p2-n32
+Device configuration: cuda,cpu
+Memory configuration: host-std,cuda
+Use GPU-aware MPI:    no
+stage2,dg,32,2,wrong-coeff,9216,44,1.7488985381784124e-11,0.12893028682756719,0.052701517000000003
