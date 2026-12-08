@@ -1,5 +1,7 @@
 # MFEM scientific agent for verified finite-element studies
 
+四项工程边界（零泄露盲测 `seal/certify/unseal` 协议与文献留出套题、`HYPRE_WITH_GPU_AWARE_MPI=ON` 双卡 A100 LOR-AMG 验证与跨 NUMA `SYS` 分析、OpenCASCADE AP214 `.step` CAD + CUDA PA `TMOP` 曲边网格优化、Slurm 监控 + CUDA 位级断点续算 + 第 5 级 25 节点参数 UQ + 防篡改 HITL 控制台）已全部完成端到端实测并归档。[四项边界总报告](docs/FRONTIERS_CAD_GPUAWARE_UQ_HITL_2026-12-09.md) · [五级验证与 HITL 交互控制台](docs/hitl_dashboard.html)
+
 第二阶段多离散与耦合闭环（`H(curl)+AMS`、`H(div)+ADS`、`DG/SIPG`、非线性 `Newton–Krylov`、双场非对称 `BlockOperator+GMRES` 共 41 组 A100 实测与负例拦截，及结构化规则引擎）已完成验证。[规划进度对照与 M1–M5 报告](docs/ROADMAP_GAP_AUDIT_AND_STAGE2_2026-12-09.md)
 
 双 A100 实测与混合边界误差证书（Q8 同卡 6 对 ABBA 复测、1/2 卡 MPI+CUDA 强扩展、时变变系数热方程时空收敛与错系数负例、混合 Dirichlet/Neumann 精确有理上界）已完成归档与独立离线复算验收。[双卡与 E1–E4 总报告](docs/A100_DUAL_EXPERIMENTS_2026-12-09.md) · [混合边界推导](docs/CFAC_MIXED_BOUNDARY_DRAFT.md)

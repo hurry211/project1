@@ -631,23 +631,41 @@ int main(int argc, char **argv)
    const bool scaling = mode == "scaling";
    MFEM_VERIFY(scaling || Mpi::WorldSize() == 1, "this benchmark mode requires one MPI rank");
    int local_rank = 0;
+   int dev_id = 0;
    if (scaling)
    {
       const char *env = getenv("OMPI_COMM_WORLD_LOCAL_RANK");
       MFEM_VERIFY(env || Mpi::WorldSize() == 1, "missing Open MPI local rank");
       if (env) { local_rank = stoi(env); }
+      dev_id = local_rank;
       if (on_gpu)
       {
          int visible_devices = 0;
          const auto status = cudaGetDeviceCount(&visible_devices);
          MFEM_VERIFY(status == cudaSuccess, cudaGetErrorString(status));
-         MFEM_VERIFY(local_rank >= 0 && local_rank < visible_devices, "local rank has no visible CUDA device");
+         const char *shared_env = getenv("MFEM_ALLOW_SHARED_GPU");
+         const bool allow_shared = (shared_env && string(shared_env) == "1");
+         if (allow_shared)
+         {
+            MFEM_VERIFY(visible_devices > 0 && local_rank >= 0, "no visible CUDA device");
+            dev_id = local_rank % visible_devices;
+         }
+         else
+         {
+            MFEM_VERIFY(local_rank >= 0 && local_rank < visible_devices, "local rank has no visible CUDA device");
+         }
       }
    }
    if (!scaling) { Hypre::Init(); }
-   Device device(backend.c_str(), local_rank);
+   Device device(backend.c_str(), dev_id);
+   const char *ga = getenv("MFEM_GPU_AWARE_MPI");
+   Device::SetGPUAwareMPI(ga != nullptr && string(ga) == "1");
    if (scaling) { Hypre::Init(); }
-   if (Mpi::WorldRank() == 0) { device.Print(); }
+   if (Mpi::WorldRank() == 0)
+   {
+      device.Print();
+      cout << "gpu_aware_mpi," << (Device::GetGPUAwareMPI() ? 1 : 0) << endl;
+   }
    cout << setprecision(17);
    if (scaling)
    {
@@ -656,7 +674,7 @@ int main(int argc, char **argv)
       const int n = stoi(argv[3]), p = stoi(argv[4]), repeats = stoi(argv[6]);
       MFEM_VERIFY(n > 0 && (p == 2 || p == 4) && repeats > 0, "invalid scaling grid or repetitions");
       MFEM_VERIFY(method == "jacobi" || method == "lor-amg", "unknown scaling preconditioner");
-      Scaling(n, p, method, repeats, local_rank);
+      Scaling(n, p, method, repeats, dev_id);
    }
    else if (mode == "fixed")
    {

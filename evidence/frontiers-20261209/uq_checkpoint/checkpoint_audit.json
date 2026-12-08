@@ -1,0 +1,30 @@
+{
+  "pde": "2D variable-diffusion heat equation, Q2 n=64 (16641 DOFs), Crank-Nicolson dt=0.0025",
+  "continuous_0_to_200": {
+    "step_start": 0,
+    "step_end": 200,
+    "t_end": 0.5,
+    "dofs": 16641,
+    "l2_err": 2.918181432905347e-07
+  },
+  "interrupt_0_to_100": {
+    "step_start": 0,
+    "step_end": 100,
+    "t_end": 0.25,
+    "dofs": 16641,
+    "l2_err": 3.7470349030808504e-07
+  },
+  "restart_100_to_200": {
+    "step_start": 100,
+    "step_end": 200,
+    "t_end": 0.5,
+    "dofs": 16641,
+    "l2_err": 2.918181432905347e-07
+  },
+  "bit_exact_diff": {
+    "dofs": 16641,
+    "l2_diff": 0.0,
+    "max_abs_diff": 0.0
+  },
+  "tampered_checkpoint_rejected": true
+}

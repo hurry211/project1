@@ -1,0 +1,37 @@
+{
+  "protocol": "sciagent-blind-v1",
+  "challenge_id": "lit2_gaussian_peak",
+  "delivery_decision": "DELIVER",
+  "audit_verdict": "VERIFIED_DELIVERY",
+  "false_acceptance": false,
+  "audited_grid_n": 32,
+  "audited_dofs": 1089,
+  "target_l2": 0.0025,
+  "target_boundary_l2": 0.1,
+  "certified_upper_est": 0.0012360066511041428,
+  "true_l2": 0.0012371465816815412,
+  "thresholds_met": true,
+  "checks": {
+    "dirichlet_max_abs_by_side": {
+      "bottom": 0.0,
+      "left": 0.0
+    },
+    "natural_strong_l2_by_side": {
+      "right": 0.0004456562923609724,
+      "top": 0.06618442893237533
+    },
+    "natural_weak_relative_by_side": {
+      "right": 1.3496195252469215e-13,
+      "top": 1.922282486041718e-13
+    },
+    "dirichlet_pass": true,
+    "natural_weak_pass": true,
+    "strong_boundary_target_met": true,
+    "discrete_relative_residual": 9.938963520507727e-13,
+    "residual_pass": true,
+    "coefficient_quadrature_range": [
+      1.0,
+      1.0
+    ]
+  }
+}

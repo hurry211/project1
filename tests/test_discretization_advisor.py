@@ -46,6 +46,12 @@ def test_a100_empirical_e1_q8_crossover_and_e2_multi_gpu_rules():
     )
     assert multi_gpu.assembly_mode == "PARTIAL" and "Jacobi" in multi_gpu.preconditioner
 
+    multi_gpu_on = recommend_strategy(
+        OperatorStructure(pde_family="poisson", dimension=3, polynomial_order=4, backend="cuda", mpi_ranks=2, gpu_aware_mpi=True)
+    )
+    assert "GPU_AWARE_MPI=ON" in multi_gpu_on.preconditioner
+    assert "frontier-2" in multi_gpu_on.empirical_evidence_ref
+
 
 def test_advisor_rejects_invalid_operator_structure():
     with pytest.raises(ValueError):

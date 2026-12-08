@@ -1,0 +1,18 @@
+{
+  "bundle": "frontiers-20261209",
+  "branch": "research/frontier-cad-uq-gpuaware-20261209",
+  "checks": {
+    "frontier1_zero_false_acceptance": true,
+    "frontier1_negative_controls_rejected": true,
+    "frontier1_cases_count_3": true,
+    "frontier2_dofs_and_l2_consistent": true,
+    "frontier2_smoke_device_mpi_exact": true,
+    "frontier2_lor_amg_accelerated_by_gpu_aware": true,
+    "frontier3_step_area_accurate": true,
+    "frontier3_tmop_converged_and_energy_reduced": true,
+    "frontier3_inverted_negative_control_rejected": true,
+    "frontier4_checkpoint_bit_exact_restart": true,
+    "frontier4_uq_level5_robust_vs_escalate_hitl": true
+  },
+  "all_passed": true
+}

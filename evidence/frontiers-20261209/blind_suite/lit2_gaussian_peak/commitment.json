@@ -1,0 +1,9 @@
+{
+  "protocol": "sciagent-blind-v1",
+  "challenge_id": "lit2_gaussian_peak",
+  "format": "json",
+  "public_problem_sha256": "aec722c54ee1998344d75c5a116210933ffc7df73cc92ceae438d460eaf59ed9",
+  "salted_secret_sha256": "e05477c3b97f9e7e97363cc055b3c16df06abadddbf7639359afd4e64e2dd23f",
+  "target_l2": 0.0025,
+  "target_boundary_l2": 0.1
+}

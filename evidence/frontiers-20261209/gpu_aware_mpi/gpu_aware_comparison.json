@@ -1,0 +1,870 @@
+{
+  "ompi_cuda_version": "Open MPI 4.1.6 (--with-cuda=/usr/local/cuda-12.6, mpi_built_with_cuda_support=true)",
+  "hypre_off": "HYPRE 2.32.0 CUDA (HYPRE_WITH_GPU_AWARE_MPI=OFF)",
+  "hypre_on": "HYPRE 2.32.0 CUDA (#define HYPRE_WITH_GPU_AWARE_MPI 1)",
+  "topology_notes": "GPU0 <-> GPU1 connected via SYS (PCIe + NUMA SMP, cudaDeviceCanAccessPeer=0; no NVLink)",
+  "smoke_dual_sys": {
+    "visible": 2,
+    "canAccessPeer_0_1": 1,
+    "canAccessPeer_1_0": 1,
+    "bytes": 8388608,
+    "direct_ms": 5.2595,
+    "direct_gbps": 1.485,
+    "staged_ms": 3.3811,
+    "staged_gbps": 2.311,
+    "max_err": 0.0
+  },
+  "smoke_intra_gpu0_ipc": {
+    "visible": 1,
+    "canAccessPeer_0_1": 0,
+    "canAccessPeer_1_0": 0,
+    "bytes": 8388608,
+    "direct_ms": 0.2983,
+    "direct_gbps": 26.191,
+    "staged_ms": 3.36,
+    "staged_gbps": 2.325,
+    "max_err": 0.0
+  },
+  "gpu_snapshot_after": "0, 0 %, 0 MiB\n1, 99 %, 12209 MiB",
+  "physical_dual_a100": [
+    {
+      "n": 48,
+      "p": 2,
+      "method": "jacobi",
+      "dofs": 912673,
+      "np1_baseline": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 20,
+        "reused_iters": 20,
+        "max_residual": 5.010166703086835e-13,
+        "l2_median": 5.7885424738067226e-05,
+        "medians": {
+          "mesh_s": 0.31099523299999987,
+          "assembly_s": 14.911109767,
+          "setup_s": 0.0017658099999948718,
+          "first_s": 0.01911476,
+          "reused_s": 0.020182329000000002,
+          "end_to_end_s": 15.242340608999996
+        },
+        "log_file": "q2-n48-jacobi-np1-phys-off.log"
+      },
+      "np2_off": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 20,
+        "reused_iters": 20,
+        "max_residual": 5.011076921366927e-13,
+        "l2_median": 5.788542473807267e-05,
+        "medians": {
+          "mesh_s": 0.3135335469999987,
+          "assembly_s": 7.520412923999999,
+          "setup_s": 0.007958946000002243,
+          "first_s": 0.19979859400000002,
+          "reused_s": 0.20517758800000002,
+          "end_to_end_s": 8.04860436700001
+        },
+        "log_file": "q2-n48-jacobi-np2-phys-off.log"
+      },
+      "np2_on": {
+        "gpu_aware_mpi_flag": 1,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 20,
+        "reused_iters": 20,
+        "max_residual": 5.011076921366927e-13,
+        "l2_median": 5.788542473807267e-05,
+        "medians": {
+          "mesh_s": 0.32002672099999785,
+          "assembly_s": 7.550217680999992,
+          "setup_s": 0.007943151999999287,
+          "first_s": 0.246239341,
+          "reused_s": 0.241155322,
+          "end_to_end_s": 8.122753541000009
+        },
+        "log_file": "q2-n48-jacobi-np2-phys-on.log"
+      },
+      "rel_l2_diff_off": 9.400189560297437e-14,
+      "rel_l2_diff_on": 9.400189560297437e-14,
+      "speedup_2gpu_off_vs_1gpu": {
+        "setup_s": 0.22186480471087178,
+        "first_s": 0.09567014270380701,
+        "reused_s": 0.09836517329563305,
+        "end_to_end_s": 1.8937867876193468
+      },
+      "speedup_2gpu_on_vs_1gpu": {
+        "setup_s": 0.22230595612359302,
+        "first_s": 0.07762675095853185,
+        "reused_s": 0.08369016629042092,
+        "end_to_end_s": 1.8764992107742173
+      },
+      "speedup_on_vs_off": {
+        "setup_s": 1.0019883794245605,
+        "first_s": 0.8113999704052165,
+        "reused_s": 0.8508109474772446,
+        "end_to_end_s": 0.9908714238803717
+      }
+    },
+    {
+      "n": 48,
+      "p": 2,
+      "method": "lor-amg",
+      "dofs": 912673,
+      "np1_baseline": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 47,
+        "reused_iters": 47,
+        "max_residual": 4.5014382132278495e-12,
+        "l2_median": 5.788542473815947e-05,
+        "medians": {
+          "mesh_s": 0.3404987119999987,
+          "assembly_s": 14.910596265999999,
+          "setup_s": 0.22735139199997434,
+          "first_s": 0.13504969,
+          "reused_s": 0.127277346,
+          "end_to_end_s": 15.634233796000004
+        },
+        "log_file": "q2-n48-lor-amg-np1-phys-off.log"
+      },
+      "np2_off": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 47,
+        "reused_iters": 47,
+        "max_residual": 4.412409136647869e-12,
+        "l2_median": 5.788542473816662e-05,
+        "medians": {
+          "mesh_s": 0.3206808619999961,
+          "assembly_s": 7.516941564,
+          "setup_s": 3.636056219000011,
+          "first_s": 5.580451036,
+          "reused_s": 5.479376363,
+          "end_to_end_s": 17.10940739
+        },
+        "log_file": "q2-n48-lor-amg-np2-phys-off.log"
+      },
+      "np2_on": {
+        "gpu_aware_mpi_flag": 1,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 47,
+        "reused_iters": 47,
+        "max_residual": 4.430914528181849e-12,
+        "l2_median": 5.78854247381613e-05,
+        "medians": {
+          "mesh_s": 0.3258981609999978,
+          "assembly_s": 7.461989163999988,
+          "setup_s": 3.928874986000004,
+          "first_s": 4.647451604,
+          "reused_s": 4.548999051,
+          "end_to_end_s": 16.22462831
+        },
+        "log_file": "q2-n48-lor-amg-np2-phys-on.log"
+      },
+      "rel_l2_diff_off": 1.235018678218928e-13,
+      "rel_l2_diff_on": 3.160711309185882e-14,
+      "speedup_2gpu_off_vs_1gpu": {
+        "setup_s": 0.06252691881164053,
+        "first_s": 0.024200497258874253,
+        "reused_s": 0.023228436516873008,
+        "end_to_end_s": 0.9137799714289229
+      },
+      "speedup_2gpu_on_vs_1gpu": {
+        "setup_s": 0.05786679209954738,
+        "first_s": 0.029058869571393607,
+        "reused_s": 0.02797919818691121,
+        "end_to_end_s": 0.9636112148322
+      },
+      "speedup_on_vs_off": {
+        "setup_s": 0.9254700727196942,
+        "first_s": 1.2007550613753526,
+        "reused_s": 1.204523522992487,
+        "end_to_end_s": 1.0545330877906565
+      }
+    },
+    {
+      "n": 64,
+      "p": 2,
+      "method": "jacobi",
+      "dofs": 2146689,
+      "np1_baseline": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 2146689,
+        "formal_reps": 5,
+        "first_iters": 21,
+        "reused_iters": 21,
+        "max_residual": 4.069111295805738e-13,
+        "l2_median": 2.4493619598302445e-05,
+        "medians": {
+          "mesh_s": 0.7907396829999698,
+          "assembly_s": 35.461271676000024,
+          "setup_s": 0.004143730000009782,
+          "first_s": 0.045532785000000006,
+          "reused_s": 0.047724934000000004,
+          "end_to_end_s": 36.29949060199999
+        },
+        "log_file": "q2-n64-jacobi-np1-phys-off.log"
+      },
+      "np2_off": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 2146689,
+        "formal_reps": 5,
+        "first_iters": 21,
+        "reused_iters": 21,
+        "max_residual": 4.0669475716886834e-13,
+        "l2_median": 2.4493619598338698e-05,
+        "medians": {
+          "mesh_s": 0.727704440999986,
+          "assembly_s": 17.831277136000004,
+          "setup_s": 0.00863227199999983,
+          "first_s": 0.224293504,
+          "reused_s": 0.22237250400000003,
+          "end_to_end_s": 18.844852946000003
+        },
+        "log_file": "q2-n64-jacobi-np2-phys-off.log"
+      },
+      "np2_on": {
+        "gpu_aware_mpi_flag": 1,
+        "dofs": 2146689,
+        "formal_reps": 5,
+        "first_iters": 21,
+        "reused_iters": 21,
+        "max_residual": 4.0669475716886834e-13,
+        "l2_median": 2.4493619598338698e-05,
+        "medians": {
+          "mesh_s": 0.7537224739999999,
+          "assembly_s": 17.657147418,
+          "setup_s": 0.008677399999982072,
+          "first_s": 0.32374782500000004,
+          "reused_s": 0.31372186,
+          "end_to_end_s": 18.774865282999997
+        },
+        "log_file": "q2-n64-jacobi-np2-phys-on.log"
+      },
+      "rel_l2_diff_off": 1.4801001541232643e-12,
+      "rel_l2_diff_on": 1.4801001541232643e-12,
+      "speedup_2gpu_off_vs_1gpu": {
+        "setup_s": 0.4800277377740025,
+        "first_s": 0.2030053665753958,
+        "reused_s": 0.2146170643471281,
+        "end_to_end_s": 1.9262283821485007
+      },
+      "speedup_2gpu_on_vs_1gpu": {
+        "setup_s": 0.4775312881759909,
+        "first_s": 0.14064275180844843,
+        "reused_s": 0.15212498740126046,
+        "end_to_end_s": 1.9334088450087548
+      },
+      "speedup_on_vs_off": {
+        "setup_s": 0.9947993638667879,
+        "first_s": 0.6928031223066903,
+        "reused_s": 0.7088205584398869,
+        "end_to_end_s": 1.0037277318342932
+      }
+    },
+    {
+      "n": 64,
+      "p": 2,
+      "method": "lor-amg",
+      "dofs": 2146689,
+      "np1_baseline": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 2146689,
+        "formal_reps": 5,
+        "first_iters": 47,
+        "reused_iters": 47,
+        "max_residual": 6.4990537031262936e-12,
+        "l2_median": 2.4493619598360395e-05,
+        "medians": {
+          "mesh_s": 0.7552601889999835,
+          "assembly_s": 35.44276152200001,
+          "setup_s": 0.37953097899998056,
+          "first_s": 0.26526785,
+          "reused_s": 0.265215289,
+          "end_to_end_s": 36.933359814
+        },
+        "log_file": "q2-n64-lor-amg-np1-phys-off.log"
+      },
+      "np2_off": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 2146689,
+        "formal_reps": 5,
+        "first_iters": 47,
+        "reused_iters": 47,
+        "max_residual": 6.797233909914119e-12,
+        "l2_median": 2.44936195983629e-05,
+        "medians": {
+          "mesh_s": 0.7982179820000113,
+          "assembly_s": 17.874833645999985,
+          "setup_s": 3.9586370289999877,
+          "first_s": 3.963302736,
+          "reused_s": 5.294743657,
+          "end_to_end_s": 26.641645798
+        },
+        "log_file": "q2-n64-lor-amg-np2-phys-off.log"
+      },
+      "np2_on": {
+        "gpu_aware_mpi_flag": 1,
+        "dofs": 2146689,
+        "formal_reps": 5,
+        "first_iters": 47,
+        "reused_iters": 47,
+        "max_residual": 6.739580184039114e-12,
+        "l2_median": 2.449361959836642e-05,
+        "medians": {
+          "mesh_s": 0.7831692339999989,
+          "assembly_s": 17.655941469999988,
+          "setup_s": 3.760346964000007,
+          "first_s": 4.285693498,
+          "reused_s": 2.388144908,
+          "end_to_end_s": 26.489092466000002
+        },
+        "log_file": "q2-n64-lor-amg-np2-phys-on.log"
+      },
+      "rel_l2_diff_off": 1.0222373961630882e-13,
+      "rel_l2_diff_on": 2.4594561439485396e-13,
+      "speedup_2gpu_off_vs_1gpu": {
+        "setup_s": 0.09587415472033209,
+        "first_s": 0.0669310087242349,
+        "reused_s": 0.05009029826200707,
+        "end_to_end_s": 1.3863017357873815
+      },
+      "speedup_2gpu_on_vs_1gpu": {
+        "setup_s": 0.10092977659600345,
+        "first_s": 0.06189613189179122,
+        "reused_s": 0.11105493980351046,
+        "end_to_end_s": 1.3942855860919248
+      },
+      "speedup_on_vs_off": {
+        "setup_s": 1.0527318534428676,
+        "first_s": 0.9247751239909132,
+        "reused_s": 2.217094799927442,
+        "end_to_end_s": 1.0057590999841088
+      }
+    },
+    {
+      "n": 24,
+      "p": 4,
+      "method": "jacobi",
+      "dofs": 912673,
+      "np1_baseline": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 55,
+        "reused_iters": 55,
+        "max_residual": 6.388732843248643e-13,
+        "l2_median": 1.1477617133105496e-06,
+        "medians": {
+          "mesh_s": 0.07992668199999287,
+          "assembly_s": 6.895886777999998,
+          "setup_s": 0.001066876999999522,
+          "first_s": 0.035028797,
+          "reused_s": 0.036254976,
+          "end_to_end_s": 7.028263105000001
+        },
+        "log_file": "q4-n24-jacobi-np1-phys-off.log"
+      },
+      "np2_off": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 55,
+        "reused_iters": 55,
+        "max_residual": 6.380431126431515e-13,
+        "l2_median": 1.1477617133103969e-06,
+        "medians": {
+          "mesh_s": 0.0569616259999961,
+          "assembly_s": 3.4936806450000013,
+          "setup_s": 0.007760574999998937,
+          "first_s": 0.543127366,
+          "reused_s": 0.548968817,
+          "end_to_end_s": 4.117247225
+        },
+        "log_file": "q4-n24-jacobi-np2-phys-off.log"
+      },
+      "np2_on": {
+        "gpu_aware_mpi_flag": 1,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 55,
+        "reused_iters": 55,
+        "max_residual": 6.380431126431515e-13,
+        "l2_median": 1.1477617133103969e-06,
+        "medians": {
+          "mesh_s": 0.05805229899999986,
+          "assembly_s": 3.295930914000003,
+          "setup_s": 0.007733114999998847,
+          "first_s": 0.678070677,
+          "reused_s": 0.6809328219999999,
+          "end_to_end_s": 4.045789768999999
+        },
+        "log_file": "q4-n24-jacobi-np2-phys-on.log"
+      },
+      "rel_l2_diff_off": 1.3302211336376723e-13,
+      "rel_l2_diff_on": 1.3302211336376723e-13,
+      "speedup_2gpu_off_vs_1gpu": {
+        "setup_s": 0.1374739629472904,
+        "first_s": 0.06449462721419934,
+        "reused_s": 0.06604195880947461,
+        "end_to_end_s": 1.7070296537755274
+      },
+      "speedup_2gpu_on_vs_1gpu": {
+        "setup_s": 0.1379621278100327,
+        "first_s": 0.051659507169633884,
+        "reused_s": 0.05324310244513372,
+        "end_to_end_s": 1.7371795140846338
+      },
+      "speedup_on_vs_off": {
+        "setup_s": 1.00355096232244,
+        "first_s": 0.8009893133898194,
+        "reused_s": 0.8062011394715822,
+        "end_to_end_s": 1.0176621772459677
+      }
+    },
+    {
+      "n": 24,
+      "p": 4,
+      "method": "lor-amg",
+      "dofs": 912673,
+      "np1_baseline": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 42,
+        "reused_iters": 42,
+        "max_residual": 7.053401563879866e-12,
+        "l2_median": 1.1477617132932116e-06,
+        "medians": {
+          "mesh_s": 0.07590402800000362,
+          "assembly_s": 6.888824690999996,
+          "setup_s": 0.1928636699999977,
+          "first_s": 0.13230925200000002,
+          "reused_s": 0.105538061,
+          "end_to_end_s": 7.302236654000001
+        },
+        "log_file": "q4-n24-lor-amg-np1-phys-off.log"
+      },
+      "np2_off": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 42,
+        "reused_iters": 42,
+        "max_residual": 4.0837501738832726e-12,
+        "l2_median": 1.147761713288695e-06,
+        "medians": {
+          "mesh_s": 0.055424407999993264,
+          "assembly_s": 3.500639309999997,
+          "setup_s": 2.748163273000003,
+          "first_s": 4.152558976,
+          "reused_s": 1.247645318,
+          "end_to_end_s": 10.191779803000003
+        },
+        "log_file": "q4-n24-lor-amg-np2-phys-off.log"
+      },
+      "np2_on": {
+        "gpu_aware_mpi_flag": 1,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 42,
+        "reused_iters": 42,
+        "max_residual": 4.305529646815282e-12,
+        "l2_median": 1.1477617132891453e-06,
+        "medians": {
+          "mesh_s": 0.06001635100000158,
+          "assembly_s": 3.306608705000002,
+          "setup_s": 4.003633237999999,
+          "first_s": 2.882288205,
+          "reused_s": 1.011858911,
+          "end_to_end_s": 10.336416953000004
+        },
+        "log_file": "q4-n24-lor-amg-np2-phys-on.log"
+      },
+      "rel_l2_diff_off": 3.93512989733516e-12,
+      "rel_l2_diff_on": 3.542889934761455e-12,
+      "speedup_2gpu_off_vs_1gpu": {
+        "setup_s": 0.07017911631919167,
+        "first_s": 0.03186210063835106,
+        "reused_s": 0.08458979445310594,
+        "end_to_end_s": 0.7164829691326877
+      },
+      "speedup_2gpu_on_vs_1gpu": {
+        "setup_s": 0.04817216226737644,
+        "first_s": 0.04590424086338028,
+        "reused_s": 0.10430116279323848,
+        "end_to_end_s": 0.7064572459879946
+      },
+      "speedup_on_vs_off": {
+        "setup_s": 0.6864173388601496,
+        "first_s": 1.4407160841155369,
+        "reused_s": 1.233023007888498,
+        "end_to_end_s": 0.9860070321604023
+      }
+    },
+    {
+      "n": 32,
+      "p": 4,
+      "method": "jacobi",
+      "dofs": 2146689,
+      "np1_baseline": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 2146689,
+        "formal_reps": 5,
+        "first_iters": 55,
+        "reused_iters": 55,
+        "max_residual": 4.711788806618552e-13,
+        "l2_median": 2.7376508943550826e-07,
+        "medians": {
+          "mesh_s": 0.16800128599999198,
+          "assembly_s": 16.428653503999982,
+          "setup_s": 0.002457397000000583,
+          "first_s": 0.076760253,
+          "reused_s": 0.079100364,
+          "end_to_end_s": 16.679404591000008
+        },
+        "log_file": "q4-n32-jacobi-np1-phys-off.log"
+      },
+      "np2_off": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 2146689,
+        "formal_reps": 5,
+        "first_iters": 55,
+        "reused_iters": 55,
+        "max_residual": 4.745045565859012e-13,
+        "l2_median": 2.7376508943532477e-07,
+        "medians": {
+          "mesh_s": 0.12883349099999464,
+          "assembly_s": 8.326627529999996,
+          "setup_s": 0.008134741999999306,
+          "first_s": 0.5263895169999999,
+          "reused_s": 0.507460755,
+          "end_to_end_s": 8.992971968999996
+        },
+        "log_file": "q4-n32-jacobi-np2-phys-off.log"
+      },
+      "np2_on": {
+        "gpu_aware_mpi_flag": 1,
+        "dofs": 2146689,
+        "formal_reps": 5,
+        "first_iters": 55,
+        "reused_iters": 55,
+        "max_residual": 4.745045565859012e-13,
+        "l2_median": 2.7376508943532477e-07,
+        "medians": {
+          "mesh_s": 0.12493007300000158,
+          "assembly_s": 7.9216359690000075,
+          "setup_s": 0.0081959420000004,
+          "first_s": 0.7701879549999999,
+          "reused_s": 0.760900807,
+          "end_to_end_s": 8.904647219999987
+        },
+        "log_file": "q4-n32-jacobi-np2-phys-on.log"
+      },
+      "rel_l2_diff_off": 6.702407256429524e-13,
+      "rel_l2_diff_on": 6.702407256429524e-13,
+      "speedup_2gpu_off_vs_1gpu": {
+        "setup_s": 0.302086654991737,
+        "first_s": 0.14582405333121407,
+        "reused_s": 0.15587484001595356,
+        "end_to_end_s": 1.8547155098999748
+      },
+      "speedup_2gpu_on_vs_1gpu": {
+        "setup_s": 0.299830940726577,
+        "first_s": 0.09966431245993715,
+        "reused_s": 0.10395620989267791,
+        "end_to_end_s": 1.8731123399855512
+      },
+      "speedup_on_vs_off": {
+        "setup_s": 0.992532890056922,
+        "first_s": 0.6834559195359008,
+        "reused_s": 0.6669210366601701,
+        "end_to_end_s": 1.009918949826741
+      }
+    },
+    {
+      "n": 32,
+      "p": 4,
+      "method": "lor-amg",
+      "dofs": 2146689,
+      "np1_baseline": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 2146689,
+        "formal_reps": 5,
+        "first_iters": 42,
+        "reused_iters": 42,
+        "max_residual": 5.5017719140061054e-12,
+        "l2_median": 2.7376508944529064e-07,
+        "medians": {
+          "mesh_s": 0.17033734299999992,
+          "assembly_s": 16.469272257999997,
+          "setup_s": 0.33681474700000535,
+          "first_s": 0.217599957,
+          "reused_s": 0.215105717,
+          "end_to_end_s": 17.21744838
+        },
+        "log_file": "q4-n32-lor-amg-np1-phys-off.log"
+      },
+      "np2_off": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 2146689,
+        "formal_reps": 5,
+        "first_iters": 42,
+        "reused_iters": 42,
+        "max_residual": 5.767376258104337e-12,
+        "l2_median": 2.7376508944529075e-07,
+        "medians": {
+          "mesh_s": 0.1211972560000163,
+          "assembly_s": 9.282659537,
+          "setup_s": 3.115334737000012,
+          "first_s": 3.859464141,
+          "reused_s": 5.231652048,
+          "end_to_end_s": 16.439573906999996
+        },
+        "log_file": "q4-n32-lor-amg-np2-phys-off.log"
+      },
+      "np2_on": {
+        "gpu_aware_mpi_flag": 1,
+        "dofs": 2146689,
+        "formal_reps": 5,
+        "first_iters": 42,
+        "reused_iters": 42,
+        "max_residual": 5.411621385679786e-12,
+        "l2_median": 2.737650894446998e-07,
+        "medians": {
+          "mesh_s": 0.12798714499999164,
+          "assembly_s": 7.818533259999995,
+          "setup_s": 4.057837737,
+          "first_s": 4.19729744,
+          "reused_s": 4.10045656,
+          "end_to_end_s": 16.222990721000002
+        },
+        "log_file": "q4-n32-lor-amg-np2-phys-on.log"
+      },
+      "rel_l2_diff_off": 3.867517170334696e-16,
+      "rel_l2_diff_on": 2.158267956905277e-12,
+      "speedup_2gpu_off_vs_1gpu": {
+        "setup_s": 0.10811510654047705,
+        "first_s": 0.05638087284926014,
+        "reused_s": 0.04111621243661119,
+        "end_to_end_s": 1.0473171918810367
+      },
+      "speedup_2gpu_on_vs_1gpu": {
+        "setup_s": 0.08300350305505708,
+        "first_s": 0.051842872731935816,
+        "reused_s": 0.052458967398498674,
+        "end_to_end_s": 1.0612992805150725
+      },
+      "speedup_on_vs_off": {
+        "setup_s": 0.7677327036992885,
+        "first_s": 0.9195117087055904,
+        "reused_s": 1.2758706186610596,
+        "end_to_end_s": 1.013350385864404
+      }
+    }
+  ],
+  "idle_gpu0_cuda_ipc_control": [
+    {
+      "n": 48,
+      "p": 2,
+      "method": "jacobi",
+      "dofs": 912673,
+      "np2_off_idle_gpu0": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 20,
+        "reused_iters": 20,
+        "max_residual": 5.011076921366927e-13,
+        "l2_median": 5.788542473807267e-05,
+        "medians": {
+          "mesh_s": 0.30603370499999727,
+          "assembly_s": 7.478114747999996,
+          "setup_s": 0.0035252280000008795,
+          "first_s": 0.057717202,
+          "reused_s": 0.059901276,
+          "end_to_end_s": 7.8448598940000025
+        },
+        "log_file": "q2-n48-jacobi-np2-ipc0-off.log"
+      },
+      "np2_on_cuda_ipc_idle_gpu0": {
+        "gpu_aware_mpi_flag": 1,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 20,
+        "reused_iters": 20,
+        "max_residual": 5.011076921366927e-13,
+        "l2_median": 5.788542473807267e-05,
+        "medians": {
+          "mesh_s": 0.3202014769999977,
+          "assembly_s": 7.378794510000006,
+          "setup_s": 0.0035220639999948844,
+          "first_s": 0.074885063,
+          "reused_s": 0.07180262500000001,
+          "end_to_end_s": 7.784290548000001
+        },
+        "log_file": "q2-n48-jacobi-np2-ipc0-on.log"
+      },
+      "rel_l2_diff": 0.0,
+      "speedup_on_vs_off": {
+        "setup_s": 1.000898336885985,
+        "first_s": 0.7707438531499934,
+        "reused_s": 0.834249109973347,
+        "end_to_end_s": 1.0077809718980189
+      }
+    },
+    {
+      "n": 48,
+      "p": 2,
+      "method": "lor-amg",
+      "dofs": 912673,
+      "np2_off_idle_gpu0": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 47,
+        "reused_iters": 47,
+        "max_residual": 4.405399017690971e-12,
+        "l2_median": 5.788542473814733e-05,
+        "medians": {
+          "mesh_s": 0.317827979999997,
+          "assembly_s": 7.487408565000003,
+          "setup_s": 0.7758376120000037,
+          "first_s": 1.06953763,
+          "reused_s": 1.06396796,
+          "end_to_end_s": 9.654166343999997
+        },
+        "log_file": "q2-n48-lor-amg-np2-ipc0-off.log"
+      },
+      "np2_on_cuda_ipc_idle_gpu0": {
+        "gpu_aware_mpi_flag": 1,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 47,
+        "reused_iters": 47,
+        "max_residual": 4.595531574137241e-12,
+        "l2_median": 5.788542473815625e-05,
+        "medians": {
+          "mesh_s": 0.3183558559999966,
+          "assembly_s": 7.370976287000005,
+          "setup_s": 0.8335326699999968,
+          "first_s": 1.022264902,
+          "reused_s": 1.009495646,
+          "end_to_end_s": 9.559079947999997
+        },
+        "log_file": "q2-n48-lor-amg-np2-ipc0-on.log"
+      },
+      "rel_l2_diff": 1.5417247385921038e-13,
+      "speedup_on_vs_off": {
+        "setup_s": 0.9307824875058667,
+        "first_s": 1.0462431292588776,
+        "reused_s": 1.0539599296102364,
+        "end_to_end_s": 1.0099472330514292
+      }
+    },
+    {
+      "n": 24,
+      "p": 4,
+      "method": "jacobi",
+      "dofs": 912673,
+      "np2_off_idle_gpu0": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 55,
+        "reused_iters": 55,
+        "max_residual": 6.380431126431515e-13,
+        "l2_median": 1.1477617133103969e-06,
+        "medians": {
+          "mesh_s": 0.06004195299999893,
+          "assembly_s": 3.465599189999999,
+          "setup_s": 0.0028259580000025153,
+          "first_s": 0.13912081,
+          "reused_s": 0.09464546600000001,
+          "end_to_end_s": 3.6785177599999983
+        },
+        "log_file": "q4-n24-jacobi-np2-ipc0-off.log"
+      },
+      "np2_on_cuda_ipc_idle_gpu0": {
+        "gpu_aware_mpi_flag": 1,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 55,
+        "reused_iters": 55,
+        "max_residual": 6.380431126431515e-13,
+        "l2_median": 1.1477617133103969e-06,
+        "medians": {
+          "mesh_s": 0.06397128200000068,
+          "assembly_s": 3.276424658,
+          "setup_s": 0.0028292269999994346,
+          "first_s": 0.18401856200000002,
+          "reused_s": 0.124436129,
+          "end_to_end_s": 3.5297242460000007
+        },
+        "log_file": "q4-n24-jacobi-np2-ipc0-on.log"
+      },
+      "rel_l2_diff": 0.0,
+      "speedup_on_vs_off": {
+        "setup_s": 0.9988445607238585,
+        "first_s": 0.7560150915645129,
+        "reused_s": 0.7605947465627125,
+        "end_to_end_s": 1.0421544300999193
+      }
+    },
+    {
+      "n": 24,
+      "p": 4,
+      "method": "lor-amg",
+      "dofs": 912673,
+      "np2_off_idle_gpu0": {
+        "gpu_aware_mpi_flag": 0,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 42,
+        "reused_iters": 42,
+        "max_residual": 7.028027051740404e-12,
+        "l2_median": 1.1477617132917137e-06,
+        "medians": {
+          "mesh_s": 0.0673067310000004,
+          "assembly_s": 3.479176505999998,
+          "setup_s": 0.7801694690000005,
+          "first_s": 0.968968917,
+          "reused_s": 0.961867276,
+          "end_to_end_s": 5.3014919370000015
+        },
+        "log_file": "q4-n24-lor-amg-np2-ipc0-off.log"
+      },
+      "np2_on_cuda_ipc_idle_gpu0": {
+        "gpu_aware_mpi_flag": 1,
+        "dofs": 912673,
+        "formal_reps": 5,
+        "first_iters": 42,
+        "reused_iters": 42,
+        "max_residual": 4.325431876325492e-12,
+        "l2_median": 1.1477617132883997e-06,
+        "medians": {
+          "mesh_s": 0.05986921699999925,
+          "assembly_s": 3.2916913139999977,
+          "setup_s": 0.7930384379999964,
+          "first_s": 0.9173621240000001,
+          "reused_s": 0.901886908,
+          "end_to_end_s": 5.0756798110000005
+        },
+        "log_file": "q4-n24-lor-amg-np2-ipc0-on.log"
+      },
+      "rel_l2_diff": 2.887373195807381e-12,
+      "speedup_on_vs_off": {
+        "setup_s": 0.9837725784989051,
+        "first_s": 1.056255639566824,
+        "reused_s": 1.0665054204334896,
+        "end_to_end_s": 1.0444890407607315
+      }
+    }
+  ],
+  "all_consistent_dofs_and_l2": true
+}

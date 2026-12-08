@@ -1,0 +1,37 @@
+{
+  "protocol": "sciagent-blind-v1",
+  "challenge_id": "lit1_oscillatory_mixed",
+  "delivery_decision": "DELIVER",
+  "audit_verdict": "VERIFIED_DELIVERY",
+  "false_acceptance": false,
+  "audited_grid_n": 64,
+  "audited_dofs": 4225,
+  "target_l2": 0.0008,
+  "target_boundary_l2": 0.1,
+  "certified_upper_est": 0.00015795122548148204,
+  "true_l2": 0.00016012099428178113,
+  "thresholds_met": true,
+  "checks": {
+    "dirichlet_max_abs_by_side": {
+      "bottom": 0.0,
+      "left": 0.0
+    },
+    "natural_strong_l2_by_side": {
+      "right": 0.0040530251947158745,
+      "top": 0.08187896615865527
+    },
+    "natural_weak_relative_by_side": {
+      "right": 6.029407898577885e-14,
+      "top": 8.912315530002782e-14
+    },
+    "dirichlet_pass": true,
+    "natural_weak_pass": true,
+    "strong_boundary_target_met": true,
+    "discrete_relative_residual": 6.837774694935238e-13,
+    "residual_pass": true,
+    "coefficient_quadrature_range": [
+      1.0001528914344697,
+      1.7498471085655303
+    ]
+  }
+}

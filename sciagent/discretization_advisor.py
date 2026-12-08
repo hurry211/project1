@@ -138,8 +138,26 @@ def recommend_strategy(op: OperatorStructure) -> SolverRecommendation:
             empirical_evidence_ref="docs/ROADMAP_GAP_AUDIT_AND_STAGE2_2026-12-09.md#m4",
         )
 
-    # 6. Linear H1 SPD systems (grounded in E1 & E2 A100 empirical measurements)
-    if op.backend == "cuda" and op.mpi_ranks >= 2 and not op.gpu_aware_mpi:
+    # 6. Linear H1 SPD systems (grounded in E1, E2 & Frontier-2 A100 empirical measurements)
+    if op.backend == "cuda" and op.mpi_ranks >= 2:
+        if op.gpu_aware_mpi:
+            return SolverRecommendation(
+                fe_space=f"H1_FECollection(order={op.polynomial_order}, dim={op.dimension})",
+                assembly_mode="PARTIAL (keep host-staged Jacobi halos on SYS PCIe; use HYPRE GPU_AWARE_MPI=ON when AMG is required)",
+                nonlinear_solver="None (linear)",
+                linear_solver="PCG",
+                preconditioner="OperatorJacobiSmoother (well-conditioned) / LOR-AMG with GPU_AWARE_MPI=ON (ill-conditioned multi-GPU)",
+                rationale=(
+                    "Frontier-2 dual-A100 measurements show HYPRE_WITH_GPU_AWARE_MPI=ON accelerates 2-GPU LOR-AMG solve by "
+                    "1.21x-2.22x over OFF (2.15M Q2: 5.295s -> 2.388s), and raw device MPI hits 26.19 GiB/s over intra-GPU "
+                    "CUDA-IPC. However, across non-NVLink SYS PCIe (5.26 ms direct vs 3.38 ms host-staged for 8 MiB), "
+                    "partial-assembly Jacobi with host-staged halos remains faster for moderate condition numbers (0.22s vs 2.39s, 1.93x E2E)."
+                ),
+                applicable_conditions=("multi-GPU CUDA with OpenMPI CUDA + HYPRE_WITH_GPU_AWARE_MPI=ON", "SPD elliptic/parabolic operator"),
+                alternatives=("Use GPU_AWARE_MPI=ON + LOR-AMG when jump coefficients prevent Jacobi convergence", "Single-GPU LOR-AMG if VRAM fits"),
+                fallback_strategy="Unset MFEM_GPU_AWARE_MPI for matrix-free Jacobi on PCIe SYS nodes without NVLink; fall back to 1-GPU AMG if iterations > 500.",
+                empirical_evidence_ref="docs/FRONTIERS_CAD_GPUAWARE_UQ_HITL_2026-12-09.md#frontier-2",
+            )
         return SolverRecommendation(
             fe_space=f"H1_FECollection(order={op.polynomial_order}, dim={op.dimension})",
             assembly_mode="PARTIAL",
@@ -148,7 +166,7 @@ def recommend_strategy(op: OperatorStructure) -> SolverRecommendation:
             preconditioner="OperatorJacobiSmoother (or p-multigrid with low-level AMG)",
             rationale="With HYPRE GPU_AWARE_MPI=OFF, 2-GPU LOR-AMG solve suffers host-staging latency (0.53x-0.68x in E2), whereas partial-assembly Jacobi achieves 1.36x-1.64x solve speedup and ~2.0x end-to-end scaling at 2.15M DOFs.",
             applicable_conditions=("multi-GPU CUDA with GPU_AWARE_MPI=OFF", "SPD elliptic/parabolic operator"),
-            alternatives=("Rebuild HYPRE with GPU_AWARE_MPI=ON to unlock multi-GPU LOR-AMG", "Single-GPU LOR-AMG if VRAM fits"),
+            alternatives=("Rebuild HYPRE with GPU_AWARE_MPI=ON (1.21x-2.22x faster multi-GPU LOR-AMG solve)", "Single-GPU LOR-AMG if VRAM fits"),
             fallback_strategy="Fall back to single-GPU execution if DOF count < 1M and communication dominates.",
             empirical_evidence_ref="docs/A100_DUAL_EXPERIMENTS_2026-12-09.md#2-e2",
         )

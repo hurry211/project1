@@ -1,0 +1,36 @@
+{
+  "protocol": "sciagent-blind-v1",
+  "challenge_id": "lit3_steep_layer_abstain",
+  "delivery_decision": "ABSTAIN_UNDER_BUDGET",
+  "audit_verdict": "VERIFIED_ABSTENTION",
+  "false_acceptance": false,
+  "audited_grid_n": 128,
+  "audited_dofs": 16641,
+  "target_l2": 2e-05,
+  "target_boundary_l2": 0.0005,
+  "certified_upper_est": 0.00026017490440487516,
+  "true_l2": 6.290743726674541e-05,
+  "thresholds_met": false,
+  "checks": {
+    "dirichlet_max_abs_by_side": {
+      "bottom": 0.0,
+      "top": 0.0,
+      "left": 0.0
+    },
+    "natural_strong_l2_by_side": {
+      "right": 0.2691821995259668
+    },
+    "natural_weak_relative_by_side": {
+      "right": 7.187609240420645e-14
+    },
+    "dirichlet_pass": true,
+    "natural_weak_pass": true,
+    "strong_boundary_target_met": false,
+    "discrete_relative_residual": 1.1749346015179216e-12,
+    "residual_pass": true,
+    "coefficient_quadrature_range": [
+      1.0,
+      1.0
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "protocol": "sciagent-blind-v1",
+  "challenge_id": "lit3_steep_layer_abstain",
+  "format": "chinese",
+  "public_problem_sha256": "d31726aab64981656822e6b6d3b020e521713f7a88b0575407aaeb5c9ed3a3de",
+  "salted_secret_sha256": "828062373259f283b688739a9da64ae6ebc21734f0a48ddc6df07bdf75c4cb73",
+  "target_l2": 2e-05,
+  "target_boundary_l2": 0.0005
+}

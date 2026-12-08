@@ -1,0 +1,132 @@
+{
+  "step_file": "bracket_plate.step",
+  "step_schema": "ISO-10303-21 AP214 OpenCASCADE 7.5.1",
+  "exact_cad_area": 1.7939115219245096,
+  "inverted_negative_control": {
+    "status": "REJECTED_INVERTED_MESH",
+    "min_detJ": -0.00608146954963211
+  },
+  "tmop_study_h2": {
+    "quality_cad_raw": {
+      "min_detJ": 0.00039648222166993857,
+      "max_detJ": 0.0021471811680524805,
+      "area": 1.793912334816507,
+      "mean_mu2": 0.043426060951378985,
+      "max_mu2": 0.5970293314058894,
+      "inverted_qpts": 0,
+      "total_qpts": 39400
+    },
+    "quality_distorted": {
+      "min_detJ": 0.0003888674371372987,
+      "max_detJ": 0.0021502346907569686,
+      "area": 1.7939123348165213,
+      "mean_mu2": 0.04482899795292397,
+      "max_mu2": 1.3318573230192068,
+      "inverted_qpts": 0,
+      "total_qpts": 39400
+    },
+    "quality_after_tmop": {
+      "min_detJ": 8.38791336336918e-05,
+      "max_detJ": 0.006010778485938038,
+      "area": 1.7939123348165036,
+      "mean_mu2": 0.017190108830953253,
+      "max_mu2": 1.1843234302051462,
+      "inverted_qpts": 0,
+      "total_qpts": 39400
+    },
+    "tmop_solver": {
+      "init_energy": 73.25094786001573,
+      "final_energy": 20.54285365134395,
+      "tmop_iters": 6,
+      "tmop_converged": 1,
+      "tmop_wall_s": 2.040986715,
+      "max_bdr_drift": 0.0
+    },
+    "pde_distorted": {
+      "ne": 1576,
+      "dofs": 6523,
+      "iters": 516,
+      "rel_res": 7.213950163348813e-14,
+      "l2_err": 2.5445017688857548e-05,
+      "h1_semi_err": 0.004814704994431341,
+      "solve_s": 0.06826827
+    },
+    "pde_after_tmop": {
+      "ne": 1576,
+      "dofs": 6523,
+      "iters": 511,
+      "rel_res": 7.427560994456415e-14,
+      "l2_err": 8.648437192897051e-05,
+      "h1_semi_err": 0.012629738411929757,
+      "solve_s": 0.06396845100000001
+    },
+    "independent_qp_after_tmop": {
+      "n_qpts": 25216,
+      "integrated_area": 1.7939123348165031,
+      "exact_cad_area": 1.7939115219245096,
+      "area_abs_error": 8.128919934957679e-07,
+      "independent_l2_error": 8.558571522440348e-05,
+      "independent_h1_semi_error": 0.014587798536136766
+    }
+  },
+  "curved_cad_q2_convergence": [
+    {
+      "tag": "h1",
+      "h": 0.16,
+      "ne": 496,
+      "dofs": 2103,
+      "iters": 287,
+      "rel_res": 7.516613990516457e-14,
+      "l2_err": 7.752796317558945e-05,
+      "h1_semi_err": 0.007632854617569098,
+      "solve_s": 0.047261405000000006,
+      "min_detJ": 0.0013799072422480132,
+      "n_qpts": 7936,
+      "integrated_area": 1.7939216857842282,
+      "exact_cad_area": 1.7939115219245096,
+      "area_abs_error": 1.016385971852607e-05,
+      "independent_l2_error": 7.75036802315138e-05,
+      "independent_h1_semi_error": 0.008775974757028522
+    },
+    {
+      "tag": "h2",
+      "h": 0.08,
+      "ne": 1576,
+      "dofs": 6523,
+      "iters": 511,
+      "rel_res": 7.47783722467162e-14,
+      "l2_err": 1.2128352883816985e-05,
+      "h1_semi_err": 0.0021705257296671223,
+      "solve_s": 0.061174799,
+      "min_detJ": 0.00039648222166993857,
+      "n_qpts": 25216,
+      "integrated_area": 1.793912334816503,
+      "exact_cad_area": 1.7939115219245096,
+      "area_abs_error": 8.128919932737233e-07,
+      "independent_l2_error": 1.2127435284163056e-05,
+      "independent_h1_semi_error": 0.0024969246046084065,
+      "l2_order": 2.6763331271923327,
+      "h1_order": 1.8141781881140446
+    },
+    {
+      "tag": "h3",
+      "h": 0.04,
+      "ne": 5496,
+      "dofs": 22403,
+      "iters": 936,
+      "rel_res": 7.726694736348197e-14,
+      "l2_err": 1.6351685345471198e-06,
+      "h1_semi_err": 0.0005489848854990364,
+      "solve_s": 0.12279604400000001,
+      "min_detJ": 9.700470171759762e-05,
+      "n_qpts": 87936,
+      "integrated_area": 1.7939115819376097,
+      "exact_cad_area": 1.7939115219245096,
+      "area_abs_error": 6.001310004499771e-08,
+      "independent_l2_error": 1.6351316848101775e-06,
+      "independent_h1_semi_error": 0.0006344281708849845,
+      "l2_order": 2.890872390490214,
+      "h1_order": 1.9832061895621673
+    }
+  ]
+}

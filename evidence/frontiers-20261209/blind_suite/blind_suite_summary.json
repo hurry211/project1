@@ -1,0 +1,66 @@
+{
+  "protocol": "sciagent-blind-v1",
+  "classification": "external_literature_benchmark_validation_of_sealed_protocol",
+  "cases": [
+    {
+      "challenge_id": "lit1_oscillatory_mixed",
+      "description": "Mitchell-style smooth oscillatory PDE with variable diffusion and D/N/R mixed BCs",
+      "format": "chinese",
+      "delivery_decision": "DELIVER",
+      "audit_verdict": "VERIFIED_DELIVERY",
+      "false_acceptance": false,
+      "audited_grid_n": 64,
+      "audited_dofs": 4225,
+      "certified_upper_est": 0.00015795122548148204,
+      "true_l2": 0.00016012099428178113,
+      "target_l2": 0.0008,
+      "max_natural_strong_l2": 0.08187896615865527,
+      "target_boundary_l2": 0.1,
+      "solver_exit_code": 0
+    },
+    {
+      "challenge_id": "lit2_gaussian_peak",
+      "description": "Off-center Gaussian peak benchmark with mixed Dirichlet/Robin/Neumann BCs",
+      "format": "json",
+      "delivery_decision": "DELIVER",
+      "audit_verdict": "VERIFIED_DELIVERY",
+      "false_acceptance": false,
+      "audited_grid_n": 32,
+      "audited_dofs": 1089,
+      "certified_upper_est": 0.0012360066511041428,
+      "true_l2": 0.0012371465816815412,
+      "target_l2": 0.0025,
+      "max_natural_strong_l2": 0.06618442893237533,
+      "target_boundary_l2": 0.1,
+      "solver_exit_code": 0
+    },
+    {
+      "challenge_id": "lit3_steep_layer_abstain",
+      "description": "Steep boundary-layer literature benchmark intentionally exceeding N=128 Q1 budget (abstention test)",
+      "format": "chinese",
+      "delivery_decision": "ABSTAIN_UNDER_BUDGET",
+      "audit_verdict": "VERIFIED_ABSTENTION",
+      "false_acceptance": false,
+      "audited_grid_n": 128,
+      "audited_dofs": 16641,
+      "certified_upper_est": 0.00026017490440487516,
+      "true_l2": 6.290743726674541e-05,
+      "target_l2": 2e-05,
+      "max_natural_strong_l2": 0.2691821995259668,
+      "target_boundary_l2": 0.0005,
+      "solver_exit_code": 2
+    }
+  ],
+  "negative_controls": {
+    "neg1_wrong_secret_commitment": {
+      "rejected": true,
+      "error": "Secret key does not match the original salted SHA-256 commitment"
+    },
+    "neg2_post_freeze_tamper": {
+      "rejected": true,
+      "error": "Post-freeze tampering detected in candidate.cpp"
+    }
+  },
+  "all_false_acceptance_zero": true,
+  "all_negative_controls_rejected": true
+}

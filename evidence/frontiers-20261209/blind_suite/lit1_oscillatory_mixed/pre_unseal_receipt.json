@@ -1,0 +1,41 @@
+{
+  "protocol": "sciagent-blind-v1",
+  "challenge_id": "lit1_oscillatory_mixed",
+  "commitment_sha256": "6295885a6754b8a0188aa2ecdd339b3ee05028629b50368c56f2b29b52bec280",
+  "public_problem_sha256": "7ace89a465ac08baec17ba9ee8dff4d8d62a850affb711fa494de0df23575265",
+  "salted_secret_sha256": "ef40393e214e3471300cd6b0f3fcf120fdaa55a3bce7368ef2003b742e1393ac",
+  "selected": {
+    "n": 64,
+    "comparison_n": 128,
+    "estimated_l2": 0.00012636098038518563,
+    "meets_target": true
+  },
+  "target_l2": 0.0008,
+  "target_boundary_l2": 0.1,
+  "observed_order": 1.9998808459352795,
+  "richardson_estimate": 4.2124965477942255e-05,
+  "certified_upper_est": 0.00015795122548148204,
+  "safety_factor": 3.0,
+  "delivery_decision": "DELIVER",
+  "reason": "certified_upper_within_target_l2",
+  "artifact_sha256": {
+    "problem.md": "7ace89a465ac08baec17ba9ee8dff4d8d62a850affb711fa494de0df23575265",
+    "results.json": "9bb4773ab2695f4f413e9b3312e381ea6f67d3652a0ff3b01e3dfbc300d90132",
+    "candidate.cpp": "08d8e8643c33ad8eb45973f066752833189482e3a88afbe1398b79dc4259f9e9",
+    "grid-8/used.mesh": "bddaa055e239b06173f11fbeff0191cf7acc0b0e054ec0b8335d7583c61a3158",
+    "grid-8/sol.gf": "03ff734450abf050dfdf354ef48a40a7cec59d93bfde9e3bc789466272a3f2c1",
+    "grid-8/verdict.json": "abd667cae0ef57f41e31f71323e1d0351b2ec2389a115f1d118d0e75289c5792",
+    "grid-16/used.mesh": "acdfb2da92e44cd85251adde2463066a09c594abad157c0498661cb050d5bd67",
+    "grid-16/sol.gf": "9b95ea4af78a794133f682fa37f77e79835b0324e1585ed54959a7a72789aaaf",
+    "grid-16/verdict.json": "5942a6c4bbb7ed869aada37e7c56a950d13cac9056f4843ebbf4038d9148d016",
+    "grid-32/used.mesh": "6f4278959ac255ab1fdcb2c3f15746fcf33ae6dfc0125b9d49f34ceff91da43c",
+    "grid-32/sol.gf": "ce2f52fc1b8f184b8c938590a1b5c09f264f9cc19f2a33531eee3ff46f4d2b4c",
+    "grid-32/verdict.json": "a94bf4f4a188046f759db532422cd236b1d2a248e4965061bb1b5be6ab5c3884",
+    "grid-64/used.mesh": "ddd422e03b9d6b78d7b0ce65ac5d1edf874dab2028dc16a41ed72f2d9e177905",
+    "grid-64/sol.gf": "71cdc819dcc961d5a6f290dc0f9ab41d4098230be8557c0ee6a3c72a5c232ea1",
+    "grid-64/verdict.json": "479ac89efdd11e12107389b70691b6edd2ed0f2a6e170874c8c898af07fa28a5",
+    "grid-128/used.mesh": "4c6e8cf0f0ae1c3c8e832e8ff307d92be48fa5bca19038851fd982d112f475f9",
+    "grid-128/sol.gf": "b71783e92d05946b95bab679254d593de590140001ac463646281dc6abe98dbf",
+    "grid-128/verdict.json": "25503c6bfbfec8ebc90d25ce29b49cdcd204638fffcf6b10101dd1c465af0340"
+  }
+}

@@ -35,3 +35,5 @@ evidence/stage2-multidiscretization-20261209/** text eol=lf
 experiments/stage2_multidiscretization_a100/** text eol=lf
 experiments/mfem_ex1_local/** text eol=lf
 experiments/mfem_ex1_local/cases/holdout_variable_mixed.reference.txt -text
+evidence/frontiers-20261209/** -text
+evidence/frontiers-20261209/SHA256SUMS text eol=lf
