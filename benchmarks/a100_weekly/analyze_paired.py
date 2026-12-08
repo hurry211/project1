@@ -165,4 +165,10 @@ def analyze(root, peer_samples=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    print(json.dumps(analyze(parser.parse_args().root), indent=2))
+    parser.add_argument("--from-csv", action="store_true", help="print crossovers from archived CSVs without writing files")
+    args = parser.parse_args()
+    if args.from_csv:
+        cohorts = {label: group_csv(args.root / f"{label}_paired.csv") for label in COHORTS}
+        print(json.dumps(crossings(cohorts), indent=2))
+    else:
+        print(json.dumps(analyze(args.root), indent=2))

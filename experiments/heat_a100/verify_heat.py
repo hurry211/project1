@@ -99,7 +99,7 @@ def solver_metrics(path, n, p, denominator, variant):
     return error, int(peak_iterations), peak_residual, seconds
 
 
-def analyze(root):
+def analyze(root, write=True):
     records = {}
     arrays = {}
     for label, n, p, denominator, variant in cases():
@@ -147,6 +147,8 @@ def analyze(root):
               and q1 >= 1.9 and q2 >= 2.8 and all(1.9 <= order <= 2.1 for order in time_orders) and rejected)
     verdict = {"q1_order": q1, "q2_order": q2, "cn_order": cn, "negative_rejected": rejected,
                "cn_orders": time_orders, "negative_error_ratio": ratio, "status": "DONE" if passed else "FAILED"}
+    if not write:
+        return verdict
     payload = {**verdict, "runs": list(records.values())}
     (root / "verdicts.json").write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     with (root / "convergence.csv").open("w", newline="", encoding="utf-8") as handle:
@@ -182,6 +184,8 @@ def analyze(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    result = analyze(parser.parse_args().root)
+    parser.add_argument("--write", action="store_true", help="recreate the report, CSV and detailed verdict JSON")
+    args = parser.parse_args()
+    result = analyze(args.root, write=args.write)
     print(json.dumps(result, indent=2))
     raise SystemExit(result["status"] != "DONE")
