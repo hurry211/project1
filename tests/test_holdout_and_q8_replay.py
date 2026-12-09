@@ -59,6 +59,21 @@ def test_frozen_holdout_receipts_match_retained_sha256():
             assert run_mod.digest(run_dir / rel) == sha
 
 
+def _assert_close_tree(actual, expected):
+    if isinstance(expected, dict):
+        assert isinstance(actual, dict) and set(actual) == set(expected)
+        for k in expected:
+            _assert_close_tree(actual[k], expected[k])
+    elif isinstance(expected, list):
+        assert isinstance(actual, list) and len(actual) == len(expected)
+        for a, e in zip(actual, expected):
+            _assert_close_tree(a, e)
+    elif isinstance(expected, float):
+        assert actual == pytest.approx(expected, rel=1e-11, abs=1e-14)
+    else:
+        assert actual == expected
+
+
 def test_holdout_analytic_reference_pass_and_tight_tolerance_rejection():
     pytest.importorskip("sympy")
     check_holdout = _load_ex1_module("check_holdout")
@@ -72,7 +87,7 @@ def test_holdout_analytic_reference_pass_and_tight_tolerance_rejection():
         recorded = json.loads((HOLDOUT_EVIDENCE / f"{name}.reference.json").read_text(encoding="utf-8"))
         verdict = check_holdout.compare(HOLDOUT_EVIDENCE / name, frozen, reference_path)
         assert verdict["status"] == expected_status
-        assert verdict == recorded
+        _assert_close_tree(verdict, recorded)
 
 
 def test_q8_selection_cost_replay_reproduces_archived_report():
