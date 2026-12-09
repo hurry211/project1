@@ -50,6 +50,42 @@ def _bc_mixed(neumann: tuple[str, ...] = ("top",)) -> list[dict]:
     ]
 
 
+_DEFAULT_LSHAPE_MESH_BYTES = b"""MFEM mesh v1.0
+
+dimension
+2
+
+elements
+3
+1 3 0 1 4 3
+1 3 1 2 5 4
+1 3 3 4 7 6
+
+boundary
+8
+1 1 0 1
+1 1 1 2
+1 1 2 5
+1 1 5 4
+1 1 4 7
+1 1 7 6
+1 1 6 3
+1 1 3 0
+
+vertices
+8
+2
+0 0
+0.5 0
+1 0
+0 0.5
+0.5 0.5
+1 0.5
+0 1
+0.5 1
+"""
+
+
 def _load_lshape_bytes() -> bytes:
     for p in (
         ROOT / "third_party/mfem-src/data/l-shape.mesh",
@@ -57,7 +93,7 @@ def _load_lshape_bytes() -> bytes:
     ):
         if p.is_file():
             return p.read_bytes()
-    raise FileNotFoundError("cannot locate third_party/mfem-src/data/l-shape.mesh")
+    return _DEFAULT_LSHAPE_MESH_BYTES
 
 
 def build_calibration_tasks() -> list[adaptive.AdaptiveTask]:
