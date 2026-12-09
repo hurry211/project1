@@ -191,6 +191,37 @@ void ExportField2D(ParMesh &pmesh, ParGridFunction &gf, int p, const std::string
    }
    MFEM_VERIFY(bool(out), "failed writing 2D export");
 }
+void AppendMidpointVelocityQ2(ParMesh &pmesh, ParGridFunction &u_mid_gf, int n, std::ofstream &out)
+{
+   u_mid_gf.HostRead();
+   const int ne = pmesh.GetNE();
+   std::vector<double> buf(static_cast<size_t>(n) * n * 18, 0.0);
+   Vector vec(2);
+   IntegrationPoint ip;
+   for (int e = 0; e < ne; ++e)
+   {
+      auto &tr = *pmesh.GetElementTransformation(e);
+      Vector c0(2);
+      ip.Set2(0.0, 0.0);
+      tr.Transform(ip, c0);
+      const int ex = static_cast<int>(std::llround(c0[0] * n));
+      const int ey = static_cast<int>(std::llround(c0[1] * n));
+      const size_t base = (static_cast<size_t>(ey) * n + ex) * 18;
+      size_t off = 0;
+      for (int j = 0; j <= 2; ++j)
+      {
+         for (int i = 0; i <= 2; ++i)
+         {
+            ip.Set2(0.5 * i, 0.5 * j);
+            u_mid_gf.GetVectorValue(tr, ip, vec);
+            buf[base + off++] = vec[0];
+            buf[base + off++] = vec[1];
+         }
+      }
+   }
+   out.write(reinterpret_cast<const char *>(buf.data()), static_cast<std::streamsize>(buf.size() * sizeof(double)));
+   MFEM_VERIFY(bool(out), "failed appending midpoint velocity snapshot");
+}
 } // namespace
 
 int main(int argc, char **argv)
@@ -365,6 +396,13 @@ int main(int argc, char **argv)
    minres.SetOperator(stokes_op);
    minres.SetPreconditioner(stokes_prec);
 
+   std::ofstream umid_out;
+   if (myid == 0)
+   {
+      umid_out.open(prefix + "_umid.bin", std::ios::binary | std::ios::trunc);
+      MFEM_VERIFY(bool(umid_out), "failed opening umid.bin");
+   }
+
    for (int step = 0; step < nsteps; ++step)
    {
       const double t_curr = step * dt;
@@ -419,6 +457,10 @@ int main(int argc, char **argv)
       u_mid_gf = u_gf;
       u_mid_gf += u_next_gf;
       u_mid_gf *= 0.5;
+      if (myid == 0 && Mpi::WorldSize() == 1)
+      {
+         AppendMidpointVelocityQ2(pmesh, u_mid_gf, n, umid_out);
+      }
       p_gf.SetFromTrueDofs(X_s.GetBlock(1));
 
       u_gf = u_next_gf;

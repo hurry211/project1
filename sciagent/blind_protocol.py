@@ -178,8 +178,18 @@ def seal_challenge(
     return commitment
 
 
-def _estimate_pre_unseal_bound(results: dict[str, Any], safety_factor: float) -> dict[str, Any]:
-    """Estimate conservative upper bound from adjacent-grid differences without any secret solution."""
+def _estimate_pre_unseal_bound(
+    results: dict[str, Any],
+    safety_factor: float,
+    *,
+    cfac_l2_upper: float | None = None,
+) -> dict[str, Any]:
+    """Estimate conservative upper bound from adjacent-grid differences without any secret solution.
+
+    Adjacent-grid Richardson estimates are strictly heuristic and may only guide grid
+    selection. Formal DELIVER requires an independent rigorous CFAC L2 upper bound
+    satisfying certified_l2_upper <= target_l2.
+    """
     selected = results.get("selected")
     estimates = results.get("estimates", [])
     target_l2 = float(results["target_l2"])
@@ -188,13 +198,14 @@ def _estimate_pre_unseal_bound(results: dict[str, Any], safety_factor: float) ->
         return {
             "observed_order": None,
             "richardson_estimate": None,
-            "certified_upper_est": None,
+            "heuristic_upper_est": None,
+            "certified_l2_upper": cfac_l2_upper,
+            "certified_upper_est": cfac_l2_upper,
             "safety_factor": safety_factor,
             "delivery_decision": "ABSTAIN_UNDER_BUDGET",
             "reason": "no_adjacent_estimates",
         }
 
-    # Filter differences up to the selected level (or all levels when abstaining).
     if selected is not None:
         upto = [e for e in estimates if int(e["n"]) <= int(selected["n"])]
     else:
@@ -209,22 +220,27 @@ def _estimate_pre_unseal_bound(results: dict[str, Any], safety_factor: float) ->
     last_diff = float(upto[-1]["estimated_l2"]) if upto else float(estimates[-1]["estimated_l2"])
     richardson = last_diff / (2.0**p_obs - 1.0)
     adj_ref = float(selected["estimated_l2"]) if selected is not None else last_diff
-    certified_upper = max(safety_factor * richardson, 1.25 * adj_ref)
+    heuristic_upper = max(safety_factor * richardson, 1.25 * adj_ref)
 
-    if selected is not None and certified_upper <= target_l2:
-        decision = "DELIVER"
-        reason = "certified_upper_within_target_l2"
-    elif selected is not None:
-        decision = "ABSTAIN_UNDER_BUDGET"
-        reason = "selected_adjacent_passed_but_conservative_upper_exceeds_target"
-    else:
+    if selected is None:
         decision = "ABSTAIN_UNDER_BUDGET"
         reason = "no_level_met_target_l2"
+    elif cfac_l2_upper is None:
+        decision = "ABSTAIN_NO_CERTIFIED_UPPER"
+        reason = "adjacent_grid_heuristic_only_no_rigorous_cfac_l2_upper_bound"
+    elif float(cfac_l2_upper) <= target_l2:
+        decision = "DELIVER"
+        reason = "certified_cfac_l2_upper_within_target_l2"
+    else:
+        decision = "ABSTAIN_UNDER_BUDGET"
+        reason = "certified_cfac_l2_upper_exceeds_target_l2"
 
     return {
         "observed_order": p_obs,
         "richardson_estimate": richardson,
-        "certified_upper_est": certified_upper,
+        "heuristic_upper_est": heuristic_upper,
+        "certified_l2_upper": cfac_l2_upper,
+        "certified_upper_est": cfac_l2_upper if cfac_l2_upper is not None else heuristic_upper,
         "safety_factor": safety_factor,
         "delivery_decision": decision,
         "reason": reason,
@@ -237,6 +253,7 @@ def certify_before_unseal(
     receipt_out: Path,
     *,
     safety_factor: float = 3.0,
+    cfac_l2_upper: float | None = None,
 ) -> dict[str, Any]:
     """Role 2 (Solver/Verifier): Freeze solver artifacts & commit delivery decision before unsealing."""
     # Enforce zero-leakage inside run_dir
@@ -267,7 +284,10 @@ def certify_before_unseal(
                 if (grid_dir / fname).exists():
                     files.append(f"grid-{lvl}/{fname}")
 
-    cert = _estimate_pre_unseal_bound(results, safety_factor)
+    if cfac_l2_upper is None and "cfac_l2_upper" in results:
+        raw_u = results["cfac_l2_upper"]
+        cfac_l2_upper = float(raw_u) if raw_u is not None else None
+    cert = _estimate_pre_unseal_bound(results, safety_factor, cfac_l2_upper=cfac_l2_upper)
     receipt = {
         "protocol": PROTOCOL_VERSION,
         "challenge_id": commitment["challenge_id"],
@@ -396,6 +416,7 @@ def main(argv: list[str] | None = None) -> int:
     p_cert.add_argument("--commitment", type=Path, required=True)
     p_cert.add_argument("--receipt-out", type=Path, required=True)
     p_cert.add_argument("--safety-factor", type=float, default=3.0)
+    p_cert.add_argument("--cfac-l2-upper", type=float, default=None)
 
     p_audit = sub.add_parser("unseal", help="Auditor verifies frozen hashes + secret key and evaluates true L2")
     p_audit.add_argument("--run-dir", type=Path, required=True)
@@ -408,7 +429,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "seal":
         seal_challenge(args.spec, args.public_out, args.commitment_out, args.secret_out, fmt=args.format)
     elif args.cmd == "certify":
-        certify_before_unseal(args.run_dir, args.commitment, args.receipt_out, safety_factor=args.safety_factor)
+        certify_before_unseal(
+            args.run_dir,
+            args.commitment,
+            args.receipt_out,
+            safety_factor=args.safety_factor,
+            cfac_l2_upper=args.cfac_l2_upper,
+        )
     else:
         res = unseal_and_audit(args.run_dir, args.receipt, args.commitment, args.secret, args.audit_out)
         if res["false_acceptance"]:

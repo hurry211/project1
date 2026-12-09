@@ -1,0 +1,42 @@
+{
+  "n": 1024,
+  "free_dofs": 1046529,
+  "cold_start": {
+    "k_asm_s": 0.6118,
+    "k_slice_s": 0.0659,
+    "amg_setup_s": 2.2206,
+    "amg_breakdown": {
+      "spectral_est_seconds": 0.1925,
+      "matching_seconds": 1.5496,
+      "galerkin_seconds": 0.4593,
+      "coarsest_splu_seconds": 0.0023
+    },
+    "rhs_bincount_s": 0.1672,
+    "amg_solve_s": 3.9539,
+    "amg_iters": 26,
+    "cold_total_stream_s": 7.1009
+  },
+  "reuse_runs": [
+    {
+      "rhs_id": 2,
+      "rhs_s": 0.1635,
+      "solve_s": 4.0708,
+      "total_reuse_s": 4.2524,
+      "iters": 27
+    },
+    {
+      "rhs_id": 3,
+      "rhs_s": 0.1577,
+      "solve_s": 3.9823,
+      "total_reuse_s": 4.1602,
+      "iters": 26
+    }
+  ],
+  "rt0_check_s": 5.2332,
+  "rt0_upper_norm": 0.0004945,
+  "accepted_at_2_5e3": true,
+  "rejected_at_1e4": false,
+  "peak_rss_mb": 2764.3,
+  "grid_complexity": 1.4719,
+  "operator_complexity": 1.471
+}

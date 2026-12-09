@@ -432,6 +432,89 @@ def check_mixed(problem, trusted_digest, primal, flux, local_oscillation=True):
         )
 
 
+def _is_non_obtuse(points) -> bool:
+    for i in range(3):
+        p = points[i]
+        q = points[(i + 1) % 3]
+        r = points[(i + 2) % 3]
+        if (q[0] - p[0]) * (r[0] - p[0]) + (q[1] - p[1]) * (r[1] - p[1]) < 0:
+            return False
+    return True
+
+
+def _aubin_nitsche_l2_sq(problem, primal_vals, energy):
+    """Exact rational O(h^2) Aubin-Nitsche L2^2 upper bound on non-obtuse (0,1)^2 mixed-BC meshes."""
+    cells, _, _ = _geometry(problem.mesh)
+    if not all(_is_non_obtuse(c.points) for c in cells):
+        return None
+
+    dirichlet_vertices, boundary_edges = _classify_boundary(
+        problem.mesh, cells, problem.boundary_types
+    )
+    nv = len(problem.mesh.vertices)
+    k = problem.diffusion
+    res = [Q()] * nv
+    mass = [Q()] * nv
+    h_max_sq = Q()
+
+    for idx, cell in enumerate(cells):
+        h_max_sq = max(h_max_sq, _diam_sq(cell.points))
+        area = cell.twice_area / 2
+        grads = _grad(cell, primal_vals)
+        mean_load = problem.loads[idx]
+
+        for local_i, vi in enumerate(cell.tri):
+            mass[vi] += area / 3
+            if vi in dirichlet_vertices:
+                continue
+            gx, gy = cell.grads[local_i]
+            stiff_term = area * k * (grads[0] * gx + grads[1] * gy)
+            if problem.source_poly is not None:
+                px, py = cell.points[local_i]
+                phi_poly = normalize_polynomial_2d((
+                    (0, 0, Q(1) - gx * px - gy * py),
+                    (1, 0, gx),
+                    (0, 1, gy),
+                ))
+                load_term = integrate_poly_2d_triangle(mul_poly_2d(problem.source_poly, phi_poly), cell.points)
+            else:
+                load_term = area * mean_load / 3
+            res[vi] += load_term - stiff_term
+
+    edge_list = edges(problem.mesh)
+    for eid, (side, _, s0, s1, _) in boundary_edges.items():
+        if problem.boundary_types[side] != "neumann":
+            continue
+        vi, vj = edge_list[eid]
+        pi, pj = problem.mesh.vertices[vi], problem.mesh.vertices[vj]
+        axis = 0 if side in ("bottom", "top") else 1
+        v_lo, v_hi = (vi, vj) if pi[axis] <= pj[axis] else (vj, vi)
+        length = s1 - s0
+        g_coefs = list(problem.neumann_data[side])
+        if v_lo not in dirichlet_vertices:
+            phi_lo = [s1 / length, Q(-1) / length]
+            prod = [Q()] * (len(g_coefs) + 1)
+            for ia, ca in enumerate(g_coefs):
+                for ib, cb in enumerate(phi_lo):
+                    prod[ia + ib] += ca * cb
+            res[v_lo] += integrate_poly_1d_interval(prod, s0, s1)
+        if v_hi not in dirichlet_vertices:
+            phi_hi = [-s0 / length, Q(1) / length]
+            prod = [Q()] * (len(g_coefs) + 1)
+            for ia, ca in enumerate(g_coefs):
+                for ib, cb in enumerate(phi_hi):
+                    prod[ia + ib] += ca * cb
+            res[v_hi] += integrate_poly_1d_interval(prod, s0, s1)
+
+    res_norm_sq = sum((res[v] * res[v]) / mass[v] for v in range(nv) if v not in dirichlet_vertices)
+    # Liu-Oishi (2013) right-triangle interpolation: ||grad(z - I_h z)|| <= 0.5*h_K ||D^2 z||,
+    # ||z - I_h z|| <= 0.25*h_K^2 ||D^2 z||, and ||D^2 z|| = ||Delta z|| on (0,1)^2 mixed D/N.
+    a1_sq = (h_max_sq * energy.upper_sq) / (4 * k)
+    ih_l2_factor = energy.cf_sq + h_max_sq / 4
+    a2_sq = (4 * (ih_l2_factor ** 2) * res_norm_sq) / (k * k)
+    return a1_sq + a2_sq + (2 * _sqrt_upper(a1_sq * a2_sq) if a1_sq and a2_sq else Q())
+
+
 def verify_mixed_l2(problem, trusted_digest, primal, flux, tolerance):
     """Certify an absolute L2 tolerance ||u - v||_{L2(Omega)} <= tolerance under mixed BCs."""
     tol = rational(tolerance)
@@ -440,7 +523,10 @@ def verify_mixed_l2(problem, trusted_digest, primal, flux, tolerance):
     energy = check_mixed(problem, trusted_digest, primal, flux)
     if energy.status != "CERTIFIED":
         return MixedL2Certificate("UNVERIFIED", tol, None, None, energy)
-    # ||u - v||^2_{L2} <= C_F^2 ||grad(u - v)||^2_{L2} = (C_F^2 / k) ||u - v||_a^2 <= (C_F^2 / k) U_E^2.
-    upper_l2_sq = (energy.cf_sq * energy.upper_sq) / problem.diffusion
+    # Tighter of global Friedrichs (C_F^2/k * U_E^2) and exact O(h^2) Aubin-Nitsche bound:
+    friedrichs_l2_sq = (energy.cf_sq * energy.upper_sq) / problem.diffusion
+    primal_vals = tuple(rational(x) for x in ordered(primal))
+    aubin_sq = _aubin_nitsche_l2_sq(problem, primal_vals, energy)
+    upper_l2_sq = friedrichs_l2_sq if aubin_sq is None else min(friedrichs_l2_sq, aubin_sq)
     status = "PASS" if upper_l2_sq <= tol ** 2 else "UNDETERMINED"
     return MixedL2Certificate(status, tol, upper_l2_sq, energy.cf_sq, energy)

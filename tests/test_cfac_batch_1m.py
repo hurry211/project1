@@ -234,3 +234,42 @@ def test_saamg_mesh_independent_iterations_and_65k_batch_speed():
 
     # Mesh-independent O(1) AMG iteration count across 8x refinement (1k -> 65k DOFs)
     assert max(counts) <= 22, f"Expected O(1) AMG iterations, got {counts}"
+
+
+def test_saamg_hierarchy_reuse_multi_rhs():
+    verts, tris = _make_grid_arrays(32)
+    bm = prepare_mesh_arrays(verts, tris)
+    nv = verts.shape[0]
+    free_map = np.full(nv, -1, dtype=np.int64)
+    free_map[bm.free_vertices] = np.arange(bm.free_vertices.size, dtype=np.int64)
+    area = 0.5 * 0.5 * (bm.twice_area.lo + bm.twice_area.hi)
+    g_mid = 0.5 * (bm.grads.lo + bm.grads.hi)
+
+    rows_l, cols_l, vals_l = [], [], []
+    for a in range(3):
+        na = free_map[tris[:, a]]
+        ga = g_mid[:, a, :]
+        for b in range(3):
+            nb = free_map[tris[:, b]]
+            gb = g_mid[:, b, :]
+            valid = (na >= 0) & (nb >= 0)
+            rows_l.append(na[valid])
+            cols_l.append(nb[valid])
+            vals_l.append(area[valid] * (ga[valid, 0] * gb[valid, 0] + ga[valid, 1] * gb[valid, 1]))
+    nfree = bm.free_vertices.size
+    mat = coo_matrix((np.concatenate(vals_l), (np.concatenate(rows_l), np.concatenate(cols_l))), shape=(nfree, nfree)).tocsr()
+    mat.sum_duplicates()
+
+    amg = SAAMGPreconditioner(mat)
+    assert "galerkin_seconds" in amg.setup_breakdown
+    assert amg.operator_complexity < 2.2
+
+    for k_rhs in (1.0, 2.5, -0.7):
+        rhs = np.full(nfree, k_rhs / (32 * 32), dtype=np.float64)
+        r0 = float(np.linalg.norm(rhs))
+        x_sol = None
+        for _, x, r in cg_steps(mat, rhs, 40, amg):
+            x_sol = x
+            if float(np.linalg.norm(r)) <= 1e-8 * r0:
+                break
+        assert float(np.linalg.norm(rhs - mat @ x_sol)) <= 1e-7 * r0

@@ -106,7 +106,14 @@ def assemble_stiffness_csr(bm: BatchMesh):
     return mat
 
 
-def smooth_rt0_amg(bm: BatchMesh, k_full, flux: np.ndarray, *, max_iters: int = 24) -> tuple[np.ndarray, float, float, int]:
+def smooth_rt0_amg(
+    bm: BatchMesh,
+    k_full,
+    flux: np.ndarray,
+    *,
+    max_iters: int = 32,
+    prebuilt_amg: SAAMGPreconditioner | None = None,
+) -> tuple[np.ndarray, float, float, int]:
     """Compute divergence-free curl(psi) correction minimizing dual energy via SA-AMG PCG."""
     t0 = perf_counter()
     nv = bm.vertices.lo.shape[0]
@@ -125,10 +132,10 @@ def smooth_rt0_amg(bm: BatchMesh, k_full, flux: np.ndarray, *, max_iters: int = 
     for v_i in range(3):
         gx = grads[:, v_i, 0]
         gy = grads[:, v_i, 1]
-        np.add.at(rhs, bm.triangles[:, v_i], -area * (qx * gy - qy * gx))
+        rhs += np.bincount(bm.triangles[:, v_i], weights=-area * (qx * gy - qy * gx), minlength=nv)
 
     k_red = k_full[1:, 1:].tocsr()
-    amg = SAAMGPreconditioner(k_red)
+    amg = prebuilt_amg if prebuilt_amg is not None else SAAMGPreconditioner(k_red)
     setup_s = perf_counter() - t0
 
     t1 = perf_counter()

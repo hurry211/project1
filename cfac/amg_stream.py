@@ -1,8 +1,10 @@
-"""O(N) Smoothed-Aggregation AMG preconditioner in pure NumPy/SciPy.
+"""O(N) Aggregation Multigrid preconditioner in pure NumPy/SciPy.
 
-Built specifically to remove the O(N^1.5) splu bottleneck in sparse_rt1.py so
-dual-stream RT1 certification and MFEM-coupled residual smoothing scale cleanly
-beyond 1,000,000 DOFs with bounded PCG iteration counts and exact symmetry.
+Uses fast CSR-native Luby heavy-edge double-pairwise matching, exact P0^T A P0
+Galerkin coarsening via 1D index remapping (eliminating O(N) sparse P^T A P
+multiplications and fill-in), symmetric Chebyshev-root polynomial smoothers,
+and a linear symmetric W-cycle (Notay AGMG principle) for mesh-independent
+O(1) PCG convergence at 1,000,000+ DOFs.
 """
 
 from __future__ import annotations
@@ -36,26 +38,25 @@ def _estimate_spectral_radius(mat: csr_matrix, inv_diag: np.ndarray, steps: int 
 
 
 def _pairwise_matching(mat: csr_matrix, theta: float = 0.08, rounds: int = 5) -> np.ndarray:
-    """Vectorized Luby heavy-edge pairwise matching returning coarse vertex IDs."""
+    """Vectorized Luby heavy-edge pairwise matching directly from CSR arrays."""
     n = mat.shape[0]
     diag = np.maximum(mat.diagonal(), 1e-30)
-    coo = mat.tocoo()
-    mask = coo.row < coo.col
+    rows = np.repeat(np.arange(n, dtype=np.int64), np.diff(mat.indptr))
+    cols = mat.indices.astype(np.int64, copy=False)
+    mask = rows < cols
     if not np.any(mask):
         return np.arange(n, dtype=np.int64)
 
-    u = coo.row[mask].astype(np.int64)
-    v = coo.col[mask].astype(np.int64)
-    a_uv = coo.data[mask]
+    u = rows[mask]
+    v = cols[mask]
+    a_uv = mat.data[mask]
 
-    # Normalized off-diagonal strength (SPD Laplacian has negative off-diagonals)
     strength = np.abs(a_uv) / np.sqrt(diag[u] * diag[v])
     strong = strength >= theta
     if not np.any(strong):
         strong = strength > 0.0
     u, v, strength = u[strong], v[strong], strength[strong]
 
-    # Prefer strongly coupled pairs, with deterministic hash tie-breaker to prevent conflicts
     tie = ((u * 2654435761 + v * 2246822519) & 0x7FFFFFFF).astype(np.float64) * 1e-13
     edge_score = strength + tie
 
@@ -85,33 +86,37 @@ def _pairwise_matching(mat: csr_matrix, theta: float = 0.08, rounds: int = 5) ->
         partner[wu] = wv
         partner[wv] = wu
 
-    # Assign aggregate indices: pair representatives (i <= partner[i]) + singletons
     rep = np.where(partner >= 0, np.minimum(np.arange(n, dtype=np.int64), partner), np.arange(n, dtype=np.int64))
     _, agg = np.unique(rep, return_inverse=True)
     return agg.astype(np.int64)
 
 
-def _double_pairwise_aggregate(mat: csr_matrix, theta: float = 0.08) -> tuple[csr_matrix, np.ndarray]:
-    """Two passes of heavy-edge matching (~4x coarsening) returning P0 and agg IDs."""
+def _coarsen_p0(mat: csr_matrix, agg: np.ndarray, nc: int) -> csr_matrix:
+    """Fast Galerkin coarsening A_c = P0^T A P0 via 1D index remapping (no sparse matmul)."""
+    n = mat.shape[0]
+    rows = np.repeat(agg, np.diff(mat.indptr))
+    cols = agg[mat.indices]
+    a_c = coo_matrix((mat.data, (rows, cols)), shape=(nc, nc)).tocsr()
+    a_c.sum_duplicates()
+    return a_c
+
+
+def _double_pairwise_aggregate(mat: csr_matrix, theta: float = 0.08) -> tuple[np.ndarray, int, csr_matrix]:
+    """Two passes of heavy-edge matching (~4x coarsening) returning agg IDs, nc, and A_c."""
     n = mat.shape[0]
     agg1 = _pairwise_matching(mat, theta=theta)
     n1 = int(agg1.max()) + 1
-    p01 = coo_matrix(
-        (np.ones(n, dtype=np.float64), (np.arange(n, dtype=np.int64), agg1)),
-        shape=(n, n1),
-    ).tocsr()
+    a1 = _coarsen_p0(mat, agg1, n1)
     if n1 <= max(64, int(0.8 * n)):
-        a1 = (p01.T @ (mat @ p01)).tocsr()
         agg2 = _pairwise_matching(a1, theta=theta)
         agg = agg2[agg1]
+        nc = int(agg.max()) + 1
+        a_c = _coarsen_p0(a1, agg2, nc)
     else:
         agg = agg1
-    nc = int(agg.max()) + 1
-    p0 = coo_matrix(
-        (np.ones(n, dtype=np.float64), (np.arange(n, dtype=np.int64), agg)),
-        shape=(n, nc),
-    ).tocsr()
-    return p0, agg
+        nc = n1
+        a_c = a1
+    return agg, nc, a_c
 
 
 @dataclass(slots=True)
@@ -120,12 +125,12 @@ class _AMGLevel:
     inv_diag: np.ndarray
     cheb_c: float
     cheb_d: float
-    prolong: csr_matrix | None = None
-    restrict: csr_matrix | None = None
+    agg: np.ndarray | None = None
+    nc: int = 0
 
 
 class SAAMGPreconditioner:
-    """Symmetric Smoothed-Aggregation AMG V-cycle preconditioner for SPD matrices."""
+    """Symmetric Aggregation Multigrid W-cycle preconditioner for SPD matrices."""
 
     def __init__(
         self,
@@ -135,20 +140,28 @@ class SAAMGPreconditioner:
         max_levels: int = 12,
         smooth_omega: float | None = None,
         theta: float = 0.08,
+        cycle: str = "w",
     ):
+        del smooth_omega  # kept for signature compatibility
         t0 = perf_counter()
+        self.cycle = cycle
         self.levels: list[_AMGLevel] = []
         a = matrix.tocsr()
         if a.shape[0] != a.shape[1]:
             raise ValueError("expected square SPD matrix")
 
+        t_spec = 0.0
+        t_match = 0.0
+        t_gal = 0.0
+
         for _ in range(max_levels - 1):
             n = a.shape[0]
             diag = np.maximum(a.diagonal(), 1e-30)
             inv_diag = 1.0 / diag
+            ts0 = perf_counter()
             rho = _estimate_spectral_radius(a, inv_diag)
-            # Symmetric Chebyshev polynomial bounds on [0.22 * rho, rho]
-            lam_min = 0.22 * rho
+            t_spec += perf_counter() - ts0
+            lam_min = 0.20 * rho
             lam_max = rho
             cheb_d = 0.5 * (lam_max + lam_min)
             cheb_c = 0.5 * (lam_max - lam_min)
@@ -157,32 +170,54 @@ class SAAMGPreconditioner:
                 self.levels.append(_AMGLevel(a, inv_diag, cheb_c, cheb_d))
                 break
 
-            p0, _ = _double_pairwise_aggregate(a, theta=theta)
-            nc = p0.shape[1]
+            tm0 = perf_counter()
+            agg1 = _pairwise_matching(a, theta=theta)
+            n1 = int(agg1.max()) + 1
+            t_match += perf_counter() - tm0
+
+            tg0 = perf_counter()
+            a1 = _coarsen_p0(a, agg1, n1)
+            t_gal += perf_counter() - tg0
+
+            if n1 <= max(64, int(0.8 * n)):
+                tm1 = perf_counter()
+                agg2 = _pairwise_matching(a1, theta=theta)
+                agg = agg2[agg1]
+                nc = int(agg.max()) + 1
+                t_match += perf_counter() - tm1
+                tg1 = perf_counter()
+                a_coarse = _coarsen_p0(a1, agg2, nc)
+                t_gal += perf_counter() - tg1
+            else:
+                agg = agg1
+                nc = n1
+                a_coarse = a1
+
             if nc >= int(0.85 * n):
                 self.levels.append(_AMGLevel(a, inv_diag, cheb_c, cheb_d))
                 break
 
-            omega = (4.0 / (3.0 * rho)) if smooth_omega is None else float(smooth_omega)
-            # Jacobi prolongation smoothing: P = (I - omega D^{-1} A) P0
-            ap0 = a @ p0
-            dap0 = ap0.multiply(omega * inv_diag[:, None])
-            p = (p0 - dap0).tocsr()
-            p.eliminate_zeros()
-            pt = p.T.tocsr()
-            a_coarse = (pt @ (a @ p)).tocsr()
-            a_coarse.sum_duplicates()
-
-            self.levels.append(_AMGLevel(a, inv_diag, cheb_c, cheb_d, prolong=p, restrict=pt))
+            self.levels.append(_AMGLevel(a, inv_diag, cheb_c, cheb_d, agg=agg, nc=nc))
             a = a_coarse
         else:
             diag = np.maximum(a.diagonal(), 1e-30)
             inv_diag = 1.0 / diag
+            ts0 = perf_counter()
             rho = _estimate_spectral_radius(a, inv_diag)
-            self.levels.append(_AMGLevel(a, inv_diag, 0.5 * 0.78 * rho, 0.5 * 1.22 * rho))
+            t_spec += perf_counter() - ts0
+            self.levels.append(_AMGLevel(a, inv_diag, 0.5 * 0.80 * rho, 0.5 * 1.20 * rho))
 
+        tc0 = perf_counter()
         self.coarsest_solve = splu(self.levels[-1].matrix.tocsc())
+        t_coarsest = perf_counter() - tc0
+
         self.setup_seconds = perf_counter() - t0
+        self.setup_breakdown = {
+            "spectral_est_seconds": round(t_spec, 4),
+            "matching_seconds": round(t_match, 4),
+            "galerkin_seconds": round(t_gal, 4),
+            "coarsest_splu_seconds": round(t_coarsest, 4),
+        }
         self.grid_complexity = sum(lvl.matrix.shape[0] for lvl in self.levels) / max(1, matrix.shape[0])
         self.operator_complexity = sum(lvl.matrix.nnz for lvl in self.levels) / max(1, matrix.nnz)
 
@@ -207,16 +242,22 @@ class SAAMGPreconditioner:
             x = x + tau * (inv_d * r)
         return x
 
-    def _v_cycle(self, depth: int, rhs: np.ndarray) -> np.ndarray:
+    def _cycle(self, depth: int, rhs: np.ndarray) -> np.ndarray:
         lvl = self.levels[depth]
-        if lvl.prolong is None or depth == len(self.levels) - 1:
+        if lvl.agg is None or depth == len(self.levels) - 1:
             return self.coarsest_solve.solve(rhs)
         x = self._cheb_smooth(lvl, rhs, None, steps=2)
         residual = rhs - lvl.matrix @ x
-        coarse_rhs = lvl.restrict @ residual
-        coarse_corr = self._v_cycle(depth + 1, coarse_rhs)
-        x = x + lvl.prolong @ coarse_corr
+        coarse_rhs = np.bincount(lvl.agg, weights=residual, minlength=lvl.nc)
+        if self.cycle == "w" and depth < len(self.levels) - 2:
+            # Linear symmetric W-cycle: 2 recursive coarse updates (B_c approx A_c^-1)
+            coarse_x = self._cycle(depth + 1, coarse_rhs)
+            coarse_res2 = coarse_rhs - self.levels[depth + 1].matrix @ coarse_x
+            coarse_x = coarse_x + self._cycle(depth + 1, coarse_res2)
+        else:
+            coarse_x = self._cycle(depth + 1, coarse_rhs)
+        x = x + coarse_x[lvl.agg]
         return self._cheb_smooth(lvl, rhs, x, steps=2)
 
     def __call__(self, rhs: np.ndarray) -> np.ndarray:
-        return self._v_cycle(0, np.asarray(rhs, dtype=np.float64))
+        return self._cycle(0, np.asarray(rhs, dtype=np.float64))

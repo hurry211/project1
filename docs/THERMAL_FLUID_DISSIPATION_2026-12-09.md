@@ -12,7 +12,7 @@
    $$\partial_t \mathbf{u} - \nu \Delta \mathbf{u} + \nabla p = \mathbf{0}, \qquad \nabla \cdot \mathbf{u} = 0$$
 2. **耦合能量/传热方程**（$Q_2$ + Crank–Nicolson `GMRES + BoomerAMG`）：
    $$\partial_t T + \mathbf{u}_h \cdot \nabla T - \kappa_T \Delta T = \Phi(\mathbf{u}_h) + q_{\mathrm{ext}}, \qquad \Phi(\mathbf{u}_h) = 2\nu |\mathbf{D}(\mathbf{u}_h)|^2$$
-   其中对流速度 $\mathbf{u}_h$ 与剪切黏性耗散内热源 $\Phi(\mathbf{u}_h)$ 均直接从当前时间步求得的有限元流场 $\mathbf{u}_h$ 现场提取并双向耦合进入温度方程。
+   其中对流速度 $\mathbf{u}_h$ 与剪切黏性耗散内热源 $\Phi(\mathbf{u}_h)$ 均直接从当前时间步求得的有限元流场 $\mathbf{u}_h$ 现场提取并单向驱动温度方程（无温度→流场浮力反馈，若需双向热浮力耦合可在后续加入 Boussinesq 项）。
 
 ---
 
@@ -25,7 +25,7 @@
 | **空间 $Q_2$ 收敛阶**（$n=8\to 16\to 32\to 64$, `54,148` DOFs） | 速度 $\mathbf{u}_h$: `3.0016 → 3.0000 → 2.9925`<br>温度 $T_h$: `3.0082 → 3.0017 → 2.9811` | **PASS**（≥ 2.8） |
 | **时间 Crank–Nicolson 收敛阶**（`n=64`, 同网格 Richardson `16→32→64`） | 速度 $\mathbf{u}_h$: `2.0175 → 2.0705`<br>温度 $T_h$: `2.0087 → 2.0690` | **PASS**（`[1.9, 2.15]`） |
 | **不可压缩质量/散度守恒** | $\|\nabla \cdot \mathbf{u}_h\|_{L^2}$ 最细网格 `1.218×10⁻⁴`（二阶收敛） | **PASS** |
-| **动能-黏性耗散全局能量守恒** | $K(0) - K_h(0.5) = 0.1568231$ vs $\int_0^{0.5}\varepsilon_{\nu,h}\,dt = 0.1568243$，相对误差 **`8.135×10⁻⁶`** | **PASS** |
+| **动能-黏性耗散全局能量守恒** | 从归档 `256` 帧时间中点速度场快照（`_umid.bin`）由独立 Python 重新积分黏性耗散，$|K(0) - K_h(0.5) - \int_0^{0.5}\varepsilon_{\nu,\text{recomp}}\,dt|$ 相对误差 **`8.135×10⁻⁶`** | **PASS** |
 | **Kolmogorov 耗散微尺度 $\eta_K = (\nu^3/\varepsilon_\nu)^{1/4}$** | 计算值 **`0.161461117`** vs 解析真值 `0.161461110`，相对误差 **`4.521×10⁻⁸`** | **PASS** |
 | **负例一：关闭耗散耦合项（`no-dissipation`）** | 求解器正常收敛（残差 `1.33×10⁻¹²`），温度 $L^2$ 误差暴涨 **`16,220×`** | **REJECTED（成功拦截）** |
 | **负例二：篡改黏度系数（`wrong-nu`: `0.05→0.01`）** | 求解器正常收敛（残差 `1.42×10⁻¹²`），速度 $L^2$ 误差暴涨 **`62,872×`**、耗散能量失衡 | **REJECTED（成功拦截）** |

@@ -7,7 +7,10 @@ from pathlib import Path
 
 import numpy as np
 
-from experiments.thermal_fluid_a100.verify_thermal_fluid import verify_case
+from experiments.thermal_fluid_a100.verify_thermal_fluid import (
+    recompute_dissipation_from_snapshots,
+    verify_case,
+)
 
 
 def _write_exact_tg_csvs(prefix: Path, n: int, nu: float = 0.05, t_end: float = 0.5):
@@ -50,3 +53,32 @@ def test_verify_case_computes_exact_dissipation_and_kolmogorov_scale(tmp_path: P
     assert res["l2_p"] == 0.0
     assert res["energy_balance_rel_err"] < 1e-3
     assert res["eta_k_rel_err"] < 1e-3
+
+
+def test_recompute_dissipation_from_midpoint_snapshots(tmp_path: Path):
+    n = 8
+    nsteps = 16
+    nu = 0.05
+    t_end = 0.5
+    dt = t_end / nsteps
+    locs = np.linspace(0.0, 1.0, 3)
+    snaps = np.zeros((nsteps, n, n, 3, 3, 2), dtype=np.float64)
+    for step in range(nsteps):
+        t_mid = (step + 0.5) * dt
+        decay = math.exp(-2.0 * math.pi * math.pi * nu * t_mid)
+        for ey in range(n):
+            y0, y1 = ey / n, (ey + 1) / n
+            for ex in range(n):
+                x0, x1 = ex / n, (ex + 1) / n
+                for jy, ly in enumerate(locs):
+                    y = y0 + ly * (y1 - y0)
+                    for ix, lx in enumerate(locs):
+                        x = x0 + lx * (x1 - x0)
+                        snaps[step, ey, ex, jy, ix, 0] = decay * math.sin(math.pi * x) * math.cos(math.pi * y)
+                        snaps[step, ey, ex, jy, ix, 1] = -decay * math.cos(math.pi * x) * math.sin(math.pi * y)
+
+    umid_path = tmp_path / "nominal_n8_s16_umid.bin"
+    snaps.tofile(umid_path)
+    recomp = recompute_dissipation_from_snapshots(umid_path, n, nsteps, nu, t_end=t_end)
+    diss_exact = 0.25 * (1.0 - math.exp(-4.0 * math.pi * math.pi * nu * t_end))
+    assert abs(recomp - diss_exact) / diss_exact < 2e-3

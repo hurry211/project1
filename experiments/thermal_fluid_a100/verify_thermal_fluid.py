@@ -62,6 +62,36 @@ def _load_2d_field(path: Path, n: int, p: int, vdim: int) -> np.ndarray:
     return nodes
 
 
+def recompute_dissipation_from_snapshots(
+    umid_path: Path,
+    n: int,
+    nsteps: int,
+    nu: float,
+    t_end: float = 0.5,
+) -> float:
+    """Recompute cumulative viscous dissipation integral directly from archived Q2 midpoint snapshots."""
+    dt = t_end / nsteps
+    arr = np.fromfile(umid_path, dtype=np.float64)
+    expected = nsteps * n * n * 3 * 3 * 2
+    if arr.size != expected or not np.isfinite(arr).all():
+        raise ValueError(f"Invalid midpoint velocity snapshot {umid_path}: got {arr.size} floats, expected {expected}")
+    snaps = arr.reshape(nsteps, n, n, 3, 3, 2)
+    _, w2, b2, db2 = _lagrange_1d_basis_and_deriv(2)
+    cell_area = 1.0 / (n * n)
+    total_diss = 0.0
+    for step in range(nsteps):
+        u_step = snaps[step]
+        dux_dx = n * np.einsum("ai,xyij,bj->xyab", b2, u_step[..., 0], db2, optimize=True)
+        dux_dy = n * np.einsum("ai,xyij,bj->xyab", db2, u_step[..., 0], b2, optimize=True)
+        duy_dx = n * np.einsum("ai,xyij,bj->xyab", b2, u_step[..., 1], db2, optimize=True)
+        duy_dy = n * np.einsum("ai,xyij,bj->xyab", db2, u_step[..., 1], b2, optimize=True)
+        d12 = 0.5 * (dux_dy + duy_dx)
+        diss_density = 2.0 * nu * (dux_dx ** 2 + duy_dy ** 2 + 2.0 * (d12 ** 2))
+        step_diss = float(np.einsum("xyab,a,b->", diss_density, w2, w2, optimize=True) * cell_area)
+        total_diss += dt * step_diss
+    return total_diss
+
+
 def verify_case(
     prefix: Path,
     n: int,
@@ -128,10 +158,19 @@ def verify_case(
     eta_k_exact = (nu_nominal ** 3 / eps_nu_exact) ** 0.25
     eta_k_rel_err = abs(eta_k_h - eta_k_exact) / eta_k_exact
 
+    # If archived midpoint velocity snapshots exist, independently recompute cumulative dissipation
+    umid_path = Path(f"{prefix}_umid.bin")
+    diss_recomputed = (
+        recompute_dissipation_from_snapshots(umid_path, n, nsteps, nu_nominal, t_end=t_end)
+        if umid_path.exists()
+        else None
+    )
+    diss_used_for_balance = diss_recomputed if diss_recomputed is not None else diss_int_num
+
     # Kinetic energy dissipation balance: K(0) - K_h(T_end) == int_0^T eps_nu dt
     k_drop_h = k_0_exact - k_h
-    energy_balance_rel_err = abs(k_drop_h - diss_int_num) / max(1e-16, abs(k_0_exact - k_end_exact))
-    diss_int_rel_err = abs(diss_int_num - diss_int_exact) / max(1e-16, diss_int_exact)
+    energy_balance_rel_err = abs(k_drop_h - diss_used_for_balance) / max(1e-16, abs(k_0_exact - k_end_exact))
+    diss_int_rel_err = abs(diss_used_for_balance - diss_int_exact) / max(1e-16, diss_int_exact)
 
     return {
         "n": n,
@@ -150,6 +189,7 @@ def verify_case(
         "eta_k_rel_err": eta_k_rel_err,
         "K_drop_h": k_drop_h,
         "diss_int_num": diss_int_num,
+        "diss_int_recomputed": diss_recomputed,
         "diss_int_exact": diss_int_exact,
         "energy_balance_rel_err": energy_balance_rel_err,
         "diss_int_rel_err": diss_int_rel_err,
@@ -240,6 +280,7 @@ def main():
         "temporal_T_order_in_1_9_to_2_15": len(temporal_orders_t) > 0 and all(1.9 <= o <= 2.15 for o in temporal_orders_t),
         "incompressibility_div_u_order_ge_1_8": len(div_u_orders) > 0 and div_u_orders[-1] >= 1.8 and finest["div_u_l2"] < 2e-4,
         "energy_balance_rel_err_lt_1e_3": finest["energy_balance_rel_err"] < 1e-3,
+        "dissipation_recomputed_from_field_snapshots": finest["diss_int_recomputed"] is not None,
         "kolmogorov_scale_rel_err_lt_1e_4": finest["eta_k_rel_err"] < 1e-4,
         "fault_no_dissipation_rejected": no_diss_amp_t > 10.0,
         "fault_wrong_nu_rejected": wrong_nu_amp_u > 10.0,
