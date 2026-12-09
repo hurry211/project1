@@ -1,0 +1,13 @@
+{
+  "domain": [0.0, 1.0, 0.0, 1.0],
+  "diffusion": "1 + 0.5*x + 0.25*y",
+  "exact_solution": "sin(pi*x)*cos(pi*y) + 0.15*exp(x)*y",
+  "boundary_types": {
+    "bottom": { "type": "dirichlet" },
+    "right": { "type": "neumann" },
+    "top": { "type": "robin", "beta": "1.5" },
+    "left": { "type": "dirichlet" }
+  },
+  "target_l2": 8.0e-4,
+  "target_boundary_l2": 1.0e-1
+}

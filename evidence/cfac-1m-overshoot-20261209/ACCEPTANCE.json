@@ -1,0 +1,34 @@
+{
+  "evidence_pack": "cfac-1m-overshoot-20261209",
+  "date": "2026-12-09",
+  "scope": [
+    "PO12-independent IEEE-754 outward-rounded vectorized RT0/RT1/floor checker (cfac/batch_checker.py)",
+    "O(N) pure-NumPy/SciPy SA-AMG stream preconditioner (cfac/amg_stream.py + cfac/sparse_rt1.py)",
+    "PO3 non-polynomial cell oscillation osc_K Interval Jet2 enclosure (cfac/oscillation.py)",
+    "H3 certificate overshoot law study across 3 families x 96 log-uniform tolerances x 3 tiers (864 checks)",
+    "Dual-A100 MFEM 4.10 CUDA scaling & no-truth certification up to 1,046,529 free DOFs (2,097,152 triangles)",
+    "Turnkey examiner zero-leakage blind-challenge template and quickstart"
+  ],
+  "key_metrics": {
+    "max_free_dofs_certified": 1046529,
+    "max_triangles_certified": 2097152,
+    "max_edges_certified": 3147776,
+    "n320_slide10_baseline_seconds": 63.26,
+    "n320_batch_rt0_check_seconds": 0.6022,
+    "n1024_batch_rt0_check_seconds": 5.2687,
+    "n1024_batch_rt1_check_seconds": 11.2158,
+    "saamg_iterations_across_all_grids": [8, 8, 8, 9, 8],
+    "h3_total_checks": 864,
+    "h3_false_acceptances": 0,
+    "f2_exp_cos_amg_rt1_overshoot_empirical": 0.1667,
+    "f2_exp_cos_amg_rt1_overshoot_predicted": 0.168
+  },
+  "checks_passed": {
+    "batch_1m_unit_tests": true,
+    "oscillation_h3_unit_tests": true,
+    "dual_a100_1m_scaling": true,
+    "tight_tolerance_rejection": true,
+    "po12_independence": true
+  },
+  "all_passed": true
+}

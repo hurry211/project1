@@ -7,6 +7,8 @@ import numpy as np
 from scipy.sparse import coo_matrix, eye, vstack
 from scipy.sparse.linalg import splu
 
+from .amg_stream import SAAMGPreconditioner
+from .batch_checker import batch_check_rt1, prepare_mesh_arrays
 from .checker import _geometry, check, edges
 from .enrichment import EnrichmentRequest, RTMoments
 from .floor import Bounds
@@ -111,13 +113,21 @@ class StreamSystem:
         rhs = np.zeros(size)
         np.add.at(rhs, self.ids, -np.einsum("c,cdq,cqid->ci", weight, sample, modes))
         self.rhs = rhs[1:]
-        self.coarse = splu(self.matrix[:self.n - 1, :self.n - 1].tocsc()) if coarse else None
+        if coarse == "amg":
+            self.coarse = SAAMGPreconditioner(self.matrix[:self.n - 1, :self.n - 1].tocsr())
+        elif coarse:
+            self.coarse = splu(self.matrix[:self.n - 1, :self.n - 1].tocsc())
+        else:
+            self.coarse = None
         self.inverse_diagonal = 1 / self.matrix.diagonal()
 
     def precondition(self, r):
         image = self.inverse_diagonal * r
         if self.coarse is not None:
-            image[:self.n - 1] = self.coarse.solve(r[:self.n - 1])
+            if callable(self.coarse):
+                image[:self.n - 1] = self.coarse(r[:self.n - 1])
+            else:
+                image[:self.n - 1] = self.coarse.solve(r[:self.n - 1])
         return image
 
     def materialize(self, request, seed, values):
@@ -137,13 +147,24 @@ class StreamSystem:
         return RTMoments(request.problem_digest, request.parent_state_digest, 1, faces, interior)
 
 
-def optimize_rt1(request, *, seed=None, coarse=True, schedule="predicted", iterations=128):
+def optimize_rt1(request, *, seed=None, coarse=True, schedule="predicted", iterations=128, checker_mode="exact"):
     """Propose cheaper certificates without moving the primal or authorizing acceptance."""
     if not isinstance(request, EnrichmentRequest) or request.order != 1 or request.problem.original_affine is not None:
         raise ValueError("sparse RT1 optimization requires the original P0 load contract")
     if schedule not in ("eager", "geometric", "predicted") or type(iterations) is not int or iterations <= 0:
         raise ValueError("invalid RT1 inspection schedule or iteration count")
-    checker = RT1Checker()
+    if checker_mode not in ("exact", "batch"):
+        raise ValueError("checker_mode must be 'exact' or 'batch'")
+    if checker_mode == "batch":
+        cached_bm = prepare_mesh_arrays(request.problem.mesh.vertices, request.problem.mesh.triangles)
+
+        class _BatchRT1Verifier:
+            def verify(self, req, cand, retained):
+                return batch_check_rt1(req, cand, retained, parent_batch_mesh=cached_bm)
+
+        checker = _BatchRT1Verifier()
+    else:
+        checker = RT1Checker()
     start = perf_counter()
     if seed is None:
         initial = check(request.problem, request.problem_digest, request.primal, request.rt0_flux)

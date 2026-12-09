@@ -1,5 +1,7 @@
 # MFEM scientific agent for verified finite-element studies
 
+百万自由度（`1,046,529` 内部自由度）无真值双卡 A100 + CFAC 外向舍入批量校验证书、`O(N)` 聚合多重网格（SA-AMG）流函数粗网格求解、非多项式源项 `osc_K` 区间 Jet2 严格包围（PO3 闭环）及三步超调律 $H_3$（$864$ 次检验零假接受），以及老师现场三步双盲留出快速出题指南已完成全量实测并合并发布至 `main`。[百万级 CFAC 与超调律报告](docs/CFAC_1M_BATCH_AND_OVERSHOOT_2026-12-09.md) · [现场盲测操作指南](experiments/blind_challenge/EXAMINER_QUICKSTART_李老师现场盲测指南.md)
+
 四项工程边界（零泄露盲测 `seal/certify/unseal` 协议与文献留出套题、`HYPRE_WITH_GPU_AWARE_MPI=ON` 双卡 A100 LOR-AMG 验证与跨 NUMA `SYS` 分析、OpenCASCADE AP214 `.step` CAD + CUDA PA `TMOP` 曲边网格优化、Slurm 监控 + CUDA 位级断点续算 + 第 5 级 25 节点参数 UQ + 防篡改 HITL 控制台）已全部完成端到端实测并归档。[四项边界总报告](docs/FRONTIERS_CAD_GPUAWARE_UQ_HITL_2026-12-09.md) · [五级验证与 HITL 交互控制台](docs/hitl_dashboard.html)
 
 第二阶段多离散与耦合闭环（`H(curl)+AMS`、`H(div)+ADS`、`DG/SIPG`、非线性 `Newton–Krylov`、双场非对称 `BlockOperator+GMRES` 共 41 组 A100 实测与负例拦截，及结构化规则引擎）已完成验证。[规划进度对照与 M1–M5 报告](docs/ROADMAP_GAP_AUDIT_AND_STAGE2_2026-12-09.md)
