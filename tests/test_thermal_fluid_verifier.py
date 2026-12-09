@@ -9,6 +9,7 @@ import numpy as np
 
 from experiments.thermal_fluid_a100.verify_thermal_fluid import (
     recompute_dissipation_from_snapshots,
+    save_compressed_q2_snapshots,
     verify_case,
 )
 
@@ -82,3 +83,8 @@ def test_recompute_dissipation_from_midpoint_snapshots(tmp_path: Path):
     recomp = recompute_dissipation_from_snapshots(umid_path, n, nsteps, nu, t_end=t_end)
     diss_exact = 0.25 * (1.0 - math.exp(-4.0 * math.pi * math.pi * nu * t_end))
     assert abs(recomp - diss_exact) / diss_exact < 2e-3
+
+    npz_path = tmp_path / "nominal_n8_s16_umid_q2.npz"
+    save_compressed_q2_snapshots(umid_path, npz_path, n, nsteps)
+    recomp_npz = recompute_dissipation_from_snapshots(npz_path, n, nsteps, nu, t_end=t_end)
+    assert math.isclose(recomp_npz, recomp, rel_tol=0.0, abs_tol=1e-15)

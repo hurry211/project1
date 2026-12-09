@@ -432,20 +432,20 @@ def check_mixed(problem, trusted_digest, primal, flux, local_oscillation=True):
         )
 
 
-def _is_non_obtuse(points) -> bool:
+def _is_right_triangle(points) -> bool:
     for i in range(3):
         p = points[i]
         q = points[(i + 1) % 3]
         r = points[(i + 2) % 3]
-        if (q[0] - p[0]) * (r[0] - p[0]) + (q[1] - p[1]) * (r[1] - p[1]) < 0:
-            return False
-    return True
+        if (q[0] - p[0]) * (r[0] - p[0]) + (q[1] - p[1]) * (r[1] - p[1]) == 0:
+            return True
+    return False
 
 
 def _aubin_nitsche_l2_sq(problem, primal_vals, energy):
-    """Exact rational O(h^2) Aubin-Nitsche L2^2 upper bound on non-obtuse (0,1)^2 mixed-BC meshes."""
+    """Exact rational O(h^2) Aubin-Nitsche L2^2 upper bound on right-triangle (0,1)^2 mixed-BC meshes."""
     cells, _, _ = _geometry(problem.mesh)
-    if not all(_is_non_obtuse(c.points) for c in cells):
+    if not all(_is_right_triangle(c.points) for c in cells):
         return None
 
     dirichlet_vertices, boundary_edges = _classify_boundary(

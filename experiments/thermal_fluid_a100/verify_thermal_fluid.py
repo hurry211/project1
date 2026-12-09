@@ -62,6 +62,39 @@ def _load_2d_field(path: Path, n: int, p: int, vdim: int) -> np.ndarray:
     return nodes
 
 
+def save_compressed_q2_snapshots(umid_bin_path: Path, out_npz_path: Path, n: int, nsteps: int) -> None:
+    """Deduplicate conforming Q2 element-local snapshots into global (2n+1)x(2n+1) grid and save compressed."""
+    arr = np.fromfile(umid_bin_path, dtype=np.float64)
+    expected = nsteps * n * n * 3 * 3 * 2
+    if arr.size != expected or not np.isfinite(arr).all():
+        raise ValueError(f"Invalid midpoint velocity snapshot {umid_bin_path}: got {arr.size} floats, expected {expected}")
+    snaps = arr.reshape(nsteps, n, n, 3, 3, 2)
+    q2_grid = np.empty((nsteps, 2 * n + 1, 2 * n + 1, 2), dtype=np.float64)
+    for iy in range(n):
+        for ix in range(n):
+            q2_grid[:, 2 * iy : 2 * iy + 3, 2 * ix : 2 * ix + 3, :] = snaps[:, iy, ix, :, :, :]
+    np.savez_compressed(out_npz_path, q2=q2_grid)
+
+
+def _load_midpoint_snapshots(umid_path: Path, n: int, nsteps: int) -> np.ndarray:
+    if umid_path.suffix == ".npz":
+        with np.load(umid_path) as data:
+            q2_grid = data["q2"]
+        expected_shape = (nsteps, 2 * n + 1, 2 * n + 1, 2)
+        if q2_grid.shape != expected_shape or not np.isfinite(q2_grid).all():
+            raise ValueError(f"Invalid compressed Q2 snapshot {umid_path}: got {q2_grid.shape}, expected {expected_shape}")
+        snaps = np.empty((nsteps, n, n, 3, 3, 2), dtype=np.float64)
+        for iy in range(n):
+            for ix in range(n):
+                snaps[:, iy, ix, :, :, :] = q2_grid[:, 2 * iy : 2 * iy + 3, 2 * ix : 2 * ix + 3, :]
+        return snaps
+    arr = np.fromfile(umid_path, dtype=np.float64)
+    expected = nsteps * n * n * 3 * 3 * 2
+    if arr.size != expected or not np.isfinite(arr).all():
+        raise ValueError(f"Invalid midpoint velocity snapshot {umid_path}: got {arr.size} floats, expected {expected}")
+    return arr.reshape(nsteps, n, n, 3, 3, 2)
+
+
 def recompute_dissipation_from_snapshots(
     umid_path: Path,
     n: int,
@@ -71,11 +104,7 @@ def recompute_dissipation_from_snapshots(
 ) -> float:
     """Recompute cumulative viscous dissipation integral directly from archived Q2 midpoint snapshots."""
     dt = t_end / nsteps
-    arr = np.fromfile(umid_path, dtype=np.float64)
-    expected = nsteps * n * n * 3 * 3 * 2
-    if arr.size != expected or not np.isfinite(arr).all():
-        raise ValueError(f"Invalid midpoint velocity snapshot {umid_path}: got {arr.size} floats, expected {expected}")
-    snaps = arr.reshape(nsteps, n, n, 3, 3, 2)
+    snaps = _load_midpoint_snapshots(umid_path, n, nsteps)
     _, w2, b2, db2 = _lagrange_1d_basis_and_deriv(2)
     cell_area = 1.0 / (n * n)
     total_diss = 0.0
@@ -159,7 +188,9 @@ def verify_case(
     eta_k_rel_err = abs(eta_k_h - eta_k_exact) / eta_k_exact
 
     # If archived midpoint velocity snapshots exist, independently recompute cumulative dissipation
-    umid_path = Path(f"{prefix}_umid.bin")
+    umid_npz = Path(f"{prefix}_umid_q2.npz")
+    umid_bin = Path(f"{prefix}_umid.bin")
+    umid_path = umid_npz if umid_npz.exists() else umid_bin
     diss_recomputed = (
         recompute_dissipation_from_snapshots(umid_path, n, nsteps, nu_nominal, t_end=t_end)
         if umid_path.exists()

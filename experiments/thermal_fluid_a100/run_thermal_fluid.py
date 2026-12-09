@@ -43,7 +43,7 @@ def main():
         cmd = f"""set -euo pipefail
 export PATH=/usr/local/cuda-12.6/bin:$PATH
 export LD_LIBRARY_PATH={RUNTIME_LIB}:${{LD_LIBRARY_PATH:-}}
-export CUDA_VISIBLE_DEVICES=0
+export CUDA_VISIBLE_DEVICES=1
 
 cd {REMOTE_ROOT}
 cmake -S . -B build -DCMAKE_PREFIX_PATH={MFEM_DIR}
@@ -74,9 +74,23 @@ done
 run_one 32 256 no-dissipation
 run_one 32 256 wrong-nu
 
+python3 -c '
+from pathlib import Path
+from verify_thermal_fluid import save_compressed_q2_snapshots
+for bin_path in sorted(Path("data").glob("*_umid.bin")):
+    stem = bin_path.stem[:-5]
+    parts = stem.split("_")
+    n = int(parts[-2][1:])
+    ns = int(parts[-1][1:])
+    out_npz = bin_path.with_name(f"{{stem}}_umid_q2.npz")
+    save_compressed_q2_snapshots(bin_path, out_npz, n, ns)
+    bin_path.unlink()
+    print(f"COMPRESSED {{out_npz}} ({{out_npz.stat().st_size / (1024*1024):.2f}} MB)")
+'
+
 python3 verify_thermal_fluid.py --meta-csv meta.csv --data-dir data --out-json verdicts.json
 """
-        stdin, stdout, stderr = c.exec_command(cmd, timeout=600)
+        stdin, stdout, stderr = c.exec_command(cmd, timeout=1800)
         out = stdout.read().decode("utf-8", errors="replace")
         err = stderr.read().decode("utf-8", errors="replace")
         rc = stdout.channel.recv_exit_status()
@@ -87,9 +101,18 @@ python3 verify_thermal_fluid.py --meta-csv meta.csv --data-dir data --out-json v
         if rc != 0:
             sys.exit(rc)
 
+        local_data_dir = EVIDENCE_DIR / "data"
+        local_data_dir.mkdir(parents=True, exist_ok=True)
+        for old in local_data_dir.iterdir():
+            if old.is_file():
+                old.unlink()
+
         sftp = c.open_sftp()
         sftp.get(f"{REMOTE_ROOT}/meta.csv", str(EVIDENCE_DIR / "meta.csv"))
         sftp.get(f"{REMOTE_ROOT}/verdicts.json", str(EVIDENCE_DIR / "verdicts.json"))
+        for fname in sorted(sftp.listdir(f"{REMOTE_ROOT}/data")):
+            if fname.endswith(".csv") or fname == "nominal_n64_s256_umid_q2.npz":
+                sftp.get(f"{REMOTE_ROOT}/data/{fname}", str(local_data_dir / fname))
         sftp.close()
         print("ARCHIVED IN:", EVIDENCE_DIR)
     finally:

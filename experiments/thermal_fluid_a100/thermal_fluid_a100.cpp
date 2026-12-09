@@ -413,8 +413,10 @@ int main(int argc, char **argv)
       VectorFunctionCoefficient u_bc_next(2, [t_next, nu_used](const Vector &x, Vector &u) {
          ExactVelocityVec(x, t_next, nu_used, u);
       });
-      u_gf.ProjectBdrCoefficient(u_bc_next, all_bdr);
-      u_gf.GetTrueDofs(u_new); // carries boundary DOF values for EliminateBC
+      ParGridFunction u_next_bc_gf(&u_space);
+      u_next_bc_gf = u_gf;
+      u_next_bc_gf.ProjectBdrCoefficient(u_bc_next, all_bdr);
+      u_next_bc_gf.GetTrueDofs(u_new); // carries boundary DOF values for EliminateBC without mutating u_gf(t_curr)
 
       X_s = 0.0;
       X_s.GetBlock(0) = u_new;

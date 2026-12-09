@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from fractions import Fraction as Q
 import hashlib
 import json
 import math
@@ -15,11 +16,22 @@ from typing import Any
 import sympy as sp
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 MFEM_EX1_DIR = REPO_ROOT / "experiments" / "mfem_ex1_local"
 if str(MFEM_EX1_DIR) not in sys.path:
     sys.path.insert(0, str(MFEM_EX1_DIR))
 
 from boundary_study import BoundaryData  # noqa: E402
+from cfac.checker import _geometry  # noqa: E402
+from cfac.mixed_checker import (  # noqa: E402
+    MixedProblem,
+    integrate_poly_2d_triangle,
+    normalize_polynomial_1d,
+    normalize_polynomial_2d,
+    verify_mixed_l2,
+)
+from cfac.prototype import uniform_mesh  # noqa: E402
 from manufactured import X, Y, expression, parse_expression  # noqa: E402
 from run import SIDES, digest  # noqa: E402
 from select_mesh import LEVELS, field_values, interpolate_fine, mesh_error, read_problem  # noqa: E402
@@ -247,6 +259,116 @@ def _estimate_pre_unseal_bound(
     }
 
 
+def _sympy_to_rational(expr: sp.Expr) -> Q:
+    simp = sp.nsimplify(sp.simplify(expr), rational=True)
+    if not isinstance(simp, sp.Rational):
+        raise ValueError(f"Expected exact rational expression, got {expr}")
+    return Q(int(simp.p), int(simp.q))
+
+
+def _build_mixed_problem_from_public_spec(spec: dict[str, Any], n: int) -> MixedProblem:
+    """Construct a cfac.mixed_checker.MixedProblem strictly from public problem.md data."""
+    if [float(v) for v in spec["domain"]] != [0.0, 1.0, 0.0, 1.0]:
+        raise ValueError("CFAC mixed_checker requires unit-square domain [0, 1, 0, 1]")
+    kappa_expr = expression(spec["diffusion"])
+    if kappa_expr.free_symbols:
+        raise ValueError("CFAC mixed_checker requires constant diffusion")
+    diffusion_q = _sympy_to_rational(kappa_expr)
+
+    source_expr = sp.expand(expression(spec["source"]))
+    poly2d = sp.Poly(source_expr, X, Y)
+    terms = [(int(ix), int(iy), _sympy_to_rational(c)) for (ix, iy), c in poly2d.terms()]
+    source_poly = normalize_polynomial_2d(terms)
+
+    btypes: dict[str, str] = {}
+    neumann_data: dict[str, tuple[Q, ...]] = {}
+    for side in SIDES:
+        edge = spec["boundary"][side]
+        kind = edge["type"].lower()
+        if kind not in ("dirichlet", "neumann"):
+            raise ValueError(f"CFAC mixed_checker does not support {kind} boundary on {side}")
+        btypes[side] = kind
+        val_expr = sp.expand(parse_expression(edge["value"]))
+        if kind == "dirichlet":
+            if sp.simplify(val_expr) != 0:
+                raise ValueError(f"CFAC mixed_checker requires homogeneous Dirichlet on {side}")
+        else:
+            var = X if side in ("bottom", "top") else Y
+            poly1d = sp.Poly(val_expr, var)
+            deg = poly1d.degree() if val_expr != 0 else 0
+            coefs = [Q(0)] * (deg + 1)
+            for (k,), c in poly1d.terms():
+                coefs[int(k)] = _sympy_to_rational(c)
+            neumann_data[side] = normalize_polynomial_1d(coefs)
+
+    mesh = uniform_mesh(n)
+    cells, _, _ = _geometry(mesh)
+    loads = tuple(
+        integrate_poly_2d_triangle(source_poly, c.points) / (c.twice_area / 2)
+        for c in cells
+    )
+    tol_q = Q(str(float(spec["target_l2"])))
+    return MixedProblem(mesh, loads, diffusion_q, tol_q, btypes, neumann_data, source_poly=source_poly)
+
+
+def _verify_cfac_certificate(
+    run_dir: Path,
+    spec: dict[str, Any],
+    selected: dict[str, Any] | None,
+    cert_path: Path | None,
+) -> tuple[bool, float | None, str, str | None]:
+    """Independently verify a CFAC certificate artifact against frozen problem.md & grid-{n}/sol.gf."""
+    if cert_path is None:
+        default_cert = run_dir / "cfac_certificate.json"
+        if not default_cert.exists():
+            return False, None, "no_cfac_certificate_artifact", None
+        cert_path = default_cert
+    elif not cert_path.exists():
+        return False, None, "missing_cfac_certificate_artifact", None
+
+    cert_data = _read_json(cert_path)
+    cert_n = int(cert_data["n"])
+    if selected is not None and cert_n != int(selected["n"]):
+        return False, None, f"cfac_grid_mismatch:{cert_n}!={selected['n']}", None
+
+    grid_dir = run_dir / f"grid-{cert_n}"
+    if (grid_dir / "used.mesh").exists():
+        if issue := mesh_error(grid_dir / "used.mesh", cert_n, spec["domain"]):
+            return False, None, f"cfac_mesh_invalid:{issue}", None
+
+    try:
+        prob = _build_mixed_problem_from_public_spec(spec, cert_n)
+    except Exception as exc:
+        return False, None, f"cfac_problem_unsupported:{exc}", None
+
+    if "problem_digest" in cert_data and cert_data["problem_digest"] != prob.digest():
+        return False, None, "cfac_problem_digest_mismatch", prob.digest()
+
+    primal_raw = cert_data.get("primal")
+    flux_raw = cert_data.get("flux")
+    if not isinstance(primal_raw, list) or not isinstance(flux_raw, list):
+        return False, None, "cfac_certificate_missing_primal_or_flux", prob.digest()
+
+    primal = tuple(Q(str(v)) if isinstance(v, (int, str)) else Q(float(v)) for v in primal_raw)
+    flux = tuple(Q(str(v)) if isinstance(v, (int, str)) else Q(float(v)) for v in flux_raw)
+
+    sol_path = grid_dir / "sol.gf"
+    if sol_path.exists():
+        sol_vals = field_values(sol_path, cert_n)
+        if len(primal) != len(sol_vals):
+            return False, None, "cfac_primal_length_mismatch_with_sol_gf", prob.digest()
+        max_diff = max(abs(float(p) - s) for p, s in zip(primal, sol_vals))
+        if max_diff > 1e-11:
+            return False, None, f"cfac_primal_mismatch_with_sol_gf:{max_diff:.3e}", prob.digest()
+
+    l2_cert = verify_mixed_l2(prob, prob.digest(), primal, flux, Q(str(float(spec["target_l2"]))))
+    if l2_cert.energy.status != "CERTIFIED" or l2_cert.upper_sq is None:
+        return False, None, f"cfac_energy_not_certified:{l2_cert.energy.reason}", prob.digest()
+
+    upper = math.sqrt(float(l2_cert.upper_sq))
+    return True, upper, f"cfac_verified:{l2_cert.status}", prob.digest()
+
+
 def certify_before_unseal(
     run_dir: Path,
     commitment_path: Path,
@@ -254,6 +376,7 @@ def certify_before_unseal(
     *,
     safety_factor: float = 3.0,
     cfac_l2_upper: float | None = None,
+    cfac_cert_path: Path | None = None,
 ) -> dict[str, Any]:
     """Role 2 (Solver/Verifier): Freeze solver artifacts & commit delivery decision before unsealing."""
     # Enforce zero-leakage inside run_dir
@@ -284,10 +407,16 @@ def certify_before_unseal(
                 if (grid_dir / fname).exists():
                     files.append(f"grid-{lvl}/{fname}")
 
-    if cfac_l2_upper is None and "cfac_l2_upper" in results:
-        raw_u = results["cfac_l2_upper"]
-        cfac_l2_upper = float(raw_u) if raw_u is not None else None
-    cert = _estimate_pre_unseal_bound(results, safety_factor, cfac_l2_upper=cfac_l2_upper)
+    cert_file = cfac_cert_path if cfac_cert_path is not None else (run_dir / "cfac_certificate.json")
+    if cert_file.exists() and cert_file.resolve().parent == run_dir.resolve():
+        files.append(cert_file.name)
+
+    cfac_verified, verified_upper, cfac_status, cfac_prob_digest = _verify_cfac_certificate(
+        run_dir, spec, results.get("selected"), cfac_cert_path
+    )
+    # Never trust an unverified raw float from results.json or CLI to authorize DELIVER.
+    effective_upper = verified_upper if cfac_verified else None
+    cert = _estimate_pre_unseal_bound(results, safety_factor, cfac_l2_upper=effective_upper)
     receipt = {
         "protocol": PROTOCOL_VERSION,
         "challenge_id": commitment["challenge_id"],
@@ -297,6 +426,9 @@ def certify_before_unseal(
         "selected": results.get("selected"),
         "target_l2": float(spec["target_l2"]),
         "target_boundary_l2": float(spec["target_boundary_l2"]),
+        "cfac_verified": cfac_verified,
+        "cfac_status": cfac_status,
+        "cfac_problem_digest": cfac_prob_digest,
         **cert,
         "artifact_sha256": {name: digest(run_dir / name) for name in files},
     }
@@ -417,6 +549,7 @@ def main(argv: list[str] | None = None) -> int:
     p_cert.add_argument("--receipt-out", type=Path, required=True)
     p_cert.add_argument("--safety-factor", type=float, default=3.0)
     p_cert.add_argument("--cfac-l2-upper", type=float, default=None)
+    p_cert.add_argument("--cfac-cert", type=Path, default=None)
 
     p_audit = sub.add_parser("unseal", help="Auditor verifies frozen hashes + secret key and evaluates true L2")
     p_audit.add_argument("--run-dir", type=Path, required=True)
@@ -435,6 +568,7 @@ def main(argv: list[str] | None = None) -> int:
             args.receipt_out,
             safety_factor=args.safety_factor,
             cfac_l2_upper=args.cfac_l2_upper,
+            cfac_cert_path=args.cfac_cert,
         )
     else:
         res = unseal_and_audit(args.run_dir, args.receipt, args.commitment, args.secret, args.audit_out)
