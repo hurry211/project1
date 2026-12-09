@@ -1,0 +1,9 @@
+{
+  "protocol": "sciagent-blind-v1",
+  "challenge_id": "lit4_const_mixed_dn_certified",
+  "format": "chinese",
+  "public_problem_sha256": "abf780ee99766de52d800e6ab1b4ae60db06ae924f4cefa16f4b7707f30b151c",
+  "salted_secret_sha256": "8585aa112a8b10d63435397cc7f0fa0f6ae138fb521843ceb986e28e4380c828",
+  "target_l2": 0.01,
+  "target_boundary_l2": 0.1
+}

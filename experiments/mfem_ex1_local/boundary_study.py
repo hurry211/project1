@@ -333,6 +333,24 @@ def run_boundary(args, out, build_root, spec):
             negatives[fault] = record
 
     selected = next((row for row in estimates if row["meets_target"]), None)
+    if selected is not None and not exact:
+        try:
+            import sys
+            repo_root = ROOT.parents[1]
+            if str(repo_root) not in sys.path:
+                sys.path.insert(0, str(repo_root))
+            from sciagent.blind_protocol import generate_cfac_certificate_for_run
+            for cand in [row for row in estimates if row["meets_target"] and int(row["n"]) <= 32]:
+                cert_path = generate_cfac_certificate_for_run(out, spec, int(cand["n"]))
+                if cert_path is None:
+                    break
+                cert_obj = json.loads(cert_path.read_text(encoding="utf-8"))
+                q1_up = cert_obj.get("q1_total_l2_upper")
+                if q1_up is not None and float(q1_up) <= float(spec["target_l2"]):
+                    selected = cand
+                    break
+        except Exception as exc:
+            print(f"CFAC certificate generation skipped: {exc}", flush=True)
     accuracy_evidence = "measured_against_analytic_solution" if exact else "grid_difference_estimate_only"
     write_json(out/"results.json", {"selected": selected, "levels": levels, "estimates": estimates,
                "target_l2": spec["target_l2"], "target_boundary_l2": spec["target_boundary_l2"],

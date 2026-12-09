@@ -37,7 +37,7 @@ CASES = [
         },
         "target_l2": 8.0e-4,
         "target_boundary_l2": 1.0e-1,
-        "expected_decision": "DELIVER",
+        "expected_decision": "ABSTAIN_NO_CERTIFIED_UPPER",
         "boundary_controls": True,
     },
     {
@@ -55,7 +55,7 @@ CASES = [
         },
         "target_l2": 2.5e-3,
         "target_boundary_l2": 1.0e-1,
-        "expected_decision": "DELIVER",
+        "expected_decision": "ABSTAIN_NO_CERTIFIED_UPPER",
         "boundary_controls": True,
     },
     {
@@ -75,6 +75,24 @@ CASES = [
         "target_boundary_l2": 5.0e-4,
         "expected_decision": "ABSTAIN_UNDER_BUDGET",
         "boundary_controls": False,
+    },
+    {
+        "challenge_id": "lit4_const_mixed_dn_certified",
+        "description": "Unit-square constant-diffusion mixed D/N polynomial problem certified via CFAC Q1 upper bound (rehearsal)",
+        "format": "chinese",
+        "domain": [0.0, 1.0, 0.0, 1.0],
+        "diffusion": 1,
+        "exact_solution": "x*(2 - 0.75*x**2)*y*(1 - y)",
+        "boundary_types": {
+            "bottom": {"type": "dirichlet"},
+            "right": {"type": "neumann"},
+            "top": {"type": "dirichlet"},
+            "left": {"type": "dirichlet"},
+        },
+        "target_l2": 1.0e-2,
+        "target_boundary_l2": 1.0e-1,
+        "expected_decision": "DELIVER",
+        "boundary_controls": True,
     },
 ]
 
@@ -152,11 +170,16 @@ def main() -> int:
                 "challenge_id": cid,
                 "description": case["description"],
                 "format": case["format"],
+                "provenance": "internal_sealed_rehearsal_pending_external_examiner",
                 "delivery_decision": receipt["delivery_decision"],
                 "audit_verdict": audit["audit_verdict"],
                 "false_acceptance": audit["false_acceptance"],
                 "audited_grid_n": audit["audited_grid_n"],
                 "audited_dofs": audit["audited_dofs"],
+                "p1_l2_upper": receipt.get("p1_l2_upper"),
+                "q1_conversion_l2_upper": receipt.get("q1_conversion_l2_upper"),
+                "q1_total_l2_upper": receipt.get("q1_total_l2_upper"),
+                "pre_unseal_boundary_pass": receipt.get("pre_unseal_boundary_pass"),
                 "certified_upper_est": receipt["certified_upper_est"],
                 "true_l2": audit["true_l2"],
                 "target_l2": audit["target_l2"],
@@ -170,7 +193,7 @@ def main() -> int:
         print(
             f"[BLIND] {cid}: decision={receipt['delivery_decision']} "
             f"verdict={audit['audit_verdict']} true_l2={audit['true_l2']:.4e} "
-            f"cert_est={receipt['certified_upper_est']:.4e} target={audit['target_l2']:.4e}",
+            f"cert_est={receipt['certified_upper_est']} target={audit['target_l2']:.4e}",
             flush=True,
         )
 
@@ -213,9 +236,113 @@ def main() -> int:
     except ValueError as exc:
         neg_results["neg2_post_freeze_tamper"] = {"rejected": True, "error": str(exc)}
 
+    # Additional official-MFEM negative & boundary-case rehearsals based on lit4_const_mixed_dn_certified
+    lit4_run = SCRATCH_ROOT / "runs" / "lit4_const_mixed_dn_certified"
+    lit4_pub = SCRATCH_ROOT / "public" / "lit4_const_mixed_dn_certified"
+    lit4_vault = SCRATCH_ROOT / "vault" / "lit4_const_mixed_dn_certified"
+    lit4_spec = json.loads((lit4_vault / "private_spec.json").read_text(encoding="utf-8"))
+
+    # Neg 3: Tightened tolerance (0.0041, between P1 upper ~0.00397 and Q1 total upper ~0.00430) on real MFEM n=16 solve
+    tight_vault = SCRATCH_ROOT / "vault" / "lit4_tight"
+    tight_pub = SCRATCH_ROOT / "public" / "lit4_tight"
+    tight_run = SCRATCH_ROOT / "runs" / "lit4_tight"
+    tight_audit_dir = SCRATCH_ROOT / "audit" / "lit4_tight"
+    for d in (tight_vault, tight_pub, tight_audit_dir):
+        d.mkdir(parents=True, exist_ok=True)
+    tight_spec = {**lit4_spec, "challenge_id": "lit4_tight_tolerance_q1_abstain", "target_l2": 0.0041}
+    (tight_vault / "private_spec.json").write_text(json.dumps(tight_spec, indent=2), encoding="utf-8", newline="\n")
+    seal_challenge(tight_vault / "private_spec.json", tight_pub / "problem.md", tight_pub / "commitment.json", tight_vault / "secret_key.json", fmt="chinese")
+    shutil.copytree(lit4_run, tight_run)
+    shutil.copyfile(tight_pub / "problem.md", tight_run / "problem.md")
+    res_tight = json.loads((tight_run / "results.json").read_text(encoding="utf-8"))
+    res_tight["target_l2"] = 0.0041
+    (tight_run / "results.json").write_text(json.dumps(res_tight, indent=2), encoding="utf-8", newline="\n")
+    from sciagent.blind_protocol import generate_cfac_certificate_for_run
+    from select_mesh import read_problem
+    generate_cfac_certificate_for_run(tight_run, read_problem(tight_run / "problem.md"), int(res_tight["selected"]["n"]))
+    tight_receipt = certify_before_unseal(tight_run, tight_pub / "commitment.json", tight_pub / "pre_unseal_receipt.json")
+    tight_audit = unseal_and_audit(tight_run, tight_pub / "pre_unseal_receipt.json", tight_pub / "commitment.json", tight_vault / "secret_key.json", tight_audit_dir / "audit.json")
+    assert tight_receipt["delivery_decision"] != "DELIVER"
+    assert not tight_audit["false_acceptance"]
+    neg_results["neg3_tight_tolerance_abstain"] = {
+        "rejected": tight_receipt["delivery_decision"] != "DELIVER",
+        "delivery_decision": tight_receipt["delivery_decision"],
+        "audit_verdict": tight_audit["audit_verdict"],
+        "p1_l2_upper": tight_receipt.get("p1_l2_upper"),
+        "q1_conversion_l2_upper": tight_receipt.get("q1_conversion_l2_upper"),
+        "q1_total_l2_upper": tight_receipt.get("q1_total_l2_upper"),
+        "true_l2": tight_audit["true_l2"],
+        "target_l2": tight_spec["target_l2"],
+    }
+
+    # Neg 4: Wrong boundary type (top flipped dirichlet->neumann) still solved cleanly by MFEM -> must ABSTAIN
+    wb_vault = SCRATCH_ROOT / "vault" / "lit4_wrong_bc"
+    wb_pub = SCRATCH_ROOT / "public" / "lit4_wrong_bc"
+    wb_run = SCRATCH_ROOT / "runs" / "lit4_wrong_bc"
+    wb_vault.mkdir(parents=True, exist_ok=True)
+    wb_pub.mkdir(parents=True, exist_ok=True)
+    wb_spec = {
+        **lit4_spec,
+        "challenge_id": "lit4_wrong_bc_converged",
+        "boundary_types": {**lit4_spec["boundary_types"], "top": {"type": "neumann"}},
+    }
+    (wb_vault / "private_spec.json").write_text(json.dumps(wb_spec, indent=2), encoding="utf-8", newline="\n")
+    seal_challenge(wb_vault / "private_spec.json", wb_pub / "problem.md", wb_pub / "commitment.json", wb_vault / "secret_key.json", fmt="chinese")
+    shutil.copytree(lit4_run, wb_run)
+    shutil.copyfile(wb_pub / "problem.md", wb_run / "problem.md")
+    wb_receipt = certify_before_unseal(wb_run, wb_pub / "commitment.json", wb_pub / "pre_unseal_receipt.json")
+    assert wb_receipt["delivery_decision"] != "DELIVER"
+    neg_results["neg4_wrong_boundary_converged"] = {
+        "rejected": wb_receipt["delivery_decision"] != "DELIVER",
+        "delivery_decision": wb_receipt["delivery_decision"],
+        "reason": wb_receipt["reason"],
+        "pre_unseal_boundary_pass": wb_receipt["pre_unseal_boundary_pass"],
+    }
+
+    # Neg 5: Missing deliverable (grid-16/sol.gf deleted)
+    miss_run = SCRATCH_ROOT / "runs" / "lit4_missing_sol"
+    shutil.copytree(lit4_run, miss_run)
+    sel_n = int(json.loads((miss_run / "results.json").read_text(encoding="utf-8"))["selected"]["n"])
+    (miss_run / f"grid-{sel_n}" / "sol.gf").unlink()
+    miss_receipt = certify_before_unseal(miss_run, lit4_pub / "commitment.json", SCRATCH_ROOT / "miss_receipt.json")
+    assert miss_receipt["delivery_decision"] == "ABSTAIN_MISSING_DELIVERABLE"
+    neg_results["neg5_missing_deliverable"] = {
+        "rejected": miss_receipt["delivery_decision"] == "ABSTAIN_MISSING_DELIVERABLE",
+        "delivery_decision": miss_receipt["delivery_decision"],
+        "reason": miss_receipt["reason"],
+    }
+
+    # Neg 6: Certificate/field mismatch (cfac_certificate.json primal perturbed vs sol.gf)
+    mm_run = SCRATCH_ROOT / "runs" / "lit4_cert_mismatch"
+    shutil.copytree(lit4_run, mm_run)
+    cert_obj = json.loads((mm_run / "cfac_certificate.json").read_text(encoding="utf-8"))
+    cert_obj["primal"][len(cert_obj["primal"]) // 2] = "0.9999"
+    (mm_run / "cfac_certificate.json").write_text(json.dumps(cert_obj), encoding="utf-8", newline="\n")
+    mm_receipt = certify_before_unseal(mm_run, lit4_pub / "commitment.json", SCRATCH_ROOT / "mm_receipt.json")
+    assert mm_receipt["delivery_decision"] == "ABSTAIN_CERTIFICATE_FIELD_MISMATCH"
+    neg_results["neg6_certificate_field_mismatch"] = {
+        "rejected": mm_receipt["delivery_decision"] == "ABSTAIN_CERTIFICATE_FIELD_MISMATCH",
+        "delivery_decision": mm_receipt["delivery_decision"],
+        "reason": mm_receipt["reason"],
+    }
+
+    # Neg 7: results.json tolerance differs from frozen problem.md
+    tol_run = SCRATCH_ROOT / "runs" / "lit4_tol_mismatch"
+    shutil.copytree(lit4_run, tol_run)
+    res_obj = json.loads((tol_run / "results.json").read_text(encoding="utf-8"))
+    res_obj["target_l2"] = 0.5
+    (tol_run / "results.json").write_text(json.dumps(res_obj), encoding="utf-8", newline="\n")
+    tol_receipt = certify_before_unseal(tol_run, lit4_pub / "commitment.json", SCRATCH_ROOT / "tol_receipt.json")
+    assert tol_receipt["delivery_decision"] == "ABSTAIN_FROZEN_TOLERANCE_MISMATCH"
+    neg_results["neg7_frozen_tolerance_mismatch"] = {
+        "rejected": tol_receipt["delivery_decision"] == "ABSTAIN_FROZEN_TOLERANCE_MISMATCH",
+        "delivery_decision": tol_receipt["delivery_decision"],
+        "reason": tol_receipt["reason"],
+    }
+
     summary = {
         "protocol": "sciagent-blind-v1",
-        "classification": "external_literature_benchmark_validation_of_sealed_protocol",
+        "classification": "internal_sealed_protocol_rehearsal_and_literature_suite_pending_external_examiner",
         "cases": summary_cases,
         "negative_controls": neg_results,
         "all_false_acceptance_zero": all(not c["false_acceptance"] for c in summary_cases),

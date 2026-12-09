@@ -1,9 +1,9 @@
 {
   "protocol": "sciagent-blind-v1",
   "challenge_id": "lit2_gaussian_peak",
-  "commitment_sha256": "91a637e4813859d3430388489bc20f091e000b542305b29fb6bb780c95d3ef9b",
+  "commitment_sha256": "9d815dc434306426d0fa82cf8ab8e4a98aa4f3052eb7f92e78e147836c628ef5",
   "public_problem_sha256": "aec722c54ee1998344d75c5a116210933ffc7df73cc92ceae438d460eaf59ed9",
-  "salted_secret_sha256": "e05477c3b97f9e7e97363cc055b3c16df06abadddbf7639359afd4e64e2dd23f",
+  "salted_secret_sha256": "1711322c16ef471b9934421f4a2a2b78516102992dd86e6097e2951edc42723f",
   "selected": {
     "n": 32,
     "comparison_n": 64,
@@ -12,30 +12,62 @@
   },
   "target_l2": 0.0025,
   "target_boundary_l2": 0.1,
+  "cfac_verified": false,
+  "cfac_status": "no_cfac_certificate_artifact",
+  "cfac_problem_digest": null,
+  "p1_l2_upper": null,
+  "q1_conversion_l2_upper": null,
+  "q1_total_l2_upper": null,
+  "pre_unseal_boundary_pass": true,
+  "pre_unseal_boundary_checks": {
+    "dirichlet_max_abs_by_side": {
+      "bottom": 0.0,
+      "left": 0.0
+    },
+    "natural_strong_l2_by_side": {
+      "right": 0.0004456562923609724,
+      "top": 0.06618442893237533
+    },
+    "natural_weak_relative_by_side": {
+      "right": 1.3496195252469215e-13,
+      "top": 1.922282486041718e-13
+    },
+    "dirichlet_pass": true,
+    "natural_weak_pass": true,
+    "strong_boundary_target_met": true,
+    "discrete_relative_residual": 9.938963520507727e-13,
+    "residual_pass": true,
+    "coefficient_quadrature_range": [
+      1.0,
+      1.0
+    ]
+  },
   "observed_order": 1.9944342974025107,
   "richardson_estimate": 0.0003313026456812807,
+  "heuristic_upper_est": 0.0012360066511041428,
+  "certified_l2_upper": null,
   "certified_upper_est": 0.0012360066511041428,
   "safety_factor": 3.0,
-  "delivery_decision": "DELIVER",
-  "reason": "certified_upper_within_target_l2",
+  "delivery_decision": "ABSTAIN_NO_CERTIFIED_UPPER",
+  "reason": "no_cfac_certificate_artifact",
   "artifact_sha256": {
     "problem.md": "aec722c54ee1998344d75c5a116210933ffc7df73cc92ceae438d460eaf59ed9",
-    "results.json": "fdbfef8c2b7294e958f84f2e4e9ab549d103fad76c3948540aa05751ea6d764b",
+    "results.json": "7f7a56bf9c07f045a1ec3c26581bab9f1ae182415839f1f99eac0740a7d704ce",
     "candidate.cpp": "1a17d16d606707c62518c598a78949f3d85f523139fdf4fede3919c8f0b076f7",
     "grid-8/used.mesh": "bddaa055e239b06173f11fbeff0191cf7acc0b0e054ec0b8335d7583c61a3158",
     "grid-8/sol.gf": "d9c5486026773943159f2e459185de8efa2ec1ae15a2c223ae6e330c4b4dfeb7",
-    "grid-8/verdict.json": "369353c40303d5366683d3858c4497dff146617554d6623a38b7dcd20dc307a0",
+    "grid-8/verdict.json": "36026b7a7402fff37134398a81ab036ef60ac623de127f3697ba6868b0ee391a",
     "grid-16/used.mesh": "acdfb2da92e44cd85251adde2463066a09c594abad157c0498661cb050d5bd67",
     "grid-16/sol.gf": "7bfeebefb0a8b103b6ae6823fcbd9e7bd27556076e279c8d3166ec582f7d84a4",
-    "grid-16/verdict.json": "df098061573a81672d196701ac29558c3d16bee2e87c5a6718b2900773e144b5",
+    "grid-16/verdict.json": "8638e4d77488d888131cf047f678e6159a84429d275443849083cd87ee80d252",
     "grid-32/used.mesh": "6f4278959ac255ab1fdcb2c3f15746fcf33ae6dfc0125b9d49f34ceff91da43c",
     "grid-32/sol.gf": "ea207af523f9564b24a348cb5a865e1c0170dc569c0371d4b770b18693e08254",
-    "grid-32/verdict.json": "a7e6cea858ccdc12dd3a42d20b08ea174750e3120728790d0e3086491409f799",
+    "grid-32/verdict.json": "5923662b56403e338063fc98f3ba8f6d8dfc0f726a6d4ad59af9d9fe9ad2133b",
     "grid-64/used.mesh": "ddd422e03b9d6b78d7b0ce65ac5d1edf874dab2028dc16a41ed72f2d9e177905",
     "grid-64/sol.gf": "618c38781f71ad33432ea76ae58206de4590b65ad801c548bbb5233b317c6264",
-    "grid-64/verdict.json": "b76e91dfe011207685d8bbc3f5cce783b0e4afb2e9e347c0973787b4c0d20e64",
+    "grid-64/verdict.json": "1406b847c0fbe971f5006b49a6adb18d9abd98a074d69a5202b0aef19964f6d0",
     "grid-128/used.mesh": "4c6e8cf0f0ae1c3c8e832e8ff307d92be48fa5bca19038851fd982d112f475f9",
     "grid-128/sol.gf": "7522fdd832f5f6cd76894241bef1193175cd444d05edf7752ac5c223860dfb6a",
-    "grid-128/verdict.json": "7bfa0fdba2ac09ea0e6030cb6317d9b4edf26497e2282defcff5a42511f8167d"
+    "grid-128/verdict.json": "aff27043882673eb0c5dcb783a2a094953f5913b0b5b623e62a93a6202b493e7"
   }
 }

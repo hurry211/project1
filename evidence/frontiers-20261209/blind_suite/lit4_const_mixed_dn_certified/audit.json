@@ -1,0 +1,36 @@
+{
+  "protocol": "sciagent-blind-v1",
+  "challenge_id": "lit4_const_mixed_dn_certified",
+  "delivery_decision": "DELIVER",
+  "audit_verdict": "VERIFIED_DELIVERY",
+  "false_acceptance": false,
+  "audited_grid_n": 16,
+  "audited_dofs": 289,
+  "target_l2": 0.01,
+  "target_boundary_l2": 0.1,
+  "certified_upper_est": 0.004303100141073436,
+  "true_l2": 0.0005859158236777096,
+  "thresholds_met": true,
+  "checks": {
+    "dirichlet_max_abs_by_side": {
+      "bottom": 0.0,
+      "top": 0.0,
+      "left": 0.0
+    },
+    "natural_strong_l2_by_side": {
+      "right": 0.02512045252274815
+    },
+    "natural_weak_relative_by_side": {
+      "right": 2.7358479156834614e-13
+    },
+    "dirichlet_pass": true,
+    "natural_weak_pass": true,
+    "strong_boundary_target_met": true,
+    "discrete_relative_residual": 1.3139731775647518e-12,
+    "residual_pass": true,
+    "coefficient_quadrature_range": [
+      1.0,
+      1.0
+    ]
+  }
+}

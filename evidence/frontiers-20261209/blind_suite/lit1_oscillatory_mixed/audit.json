@@ -1,8 +1,8 @@
 {
   "protocol": "sciagent-blind-v1",
   "challenge_id": "lit1_oscillatory_mixed",
-  "delivery_decision": "DELIVER",
-  "audit_verdict": "VERIFIED_DELIVERY",
+  "delivery_decision": "ABSTAIN_NO_CERTIFIED_UPPER",
+  "audit_verdict": "CONSERVATIVE_ABSTENTION",
   "false_acceptance": false,
   "audited_grid_n": 64,
   "audited_dofs": 4225,

@@ -1,16 +1,21 @@
 {
   "protocol": "sciagent-blind-v1",
-  "classification": "external_literature_benchmark_validation_of_sealed_protocol",
+  "classification": "internal_sealed_protocol_rehearsal_and_literature_suite_pending_external_examiner",
   "cases": [
     {
       "challenge_id": "lit1_oscillatory_mixed",
       "description": "Mitchell-style smooth oscillatory PDE with variable diffusion and D/N/R mixed BCs",
       "format": "chinese",
-      "delivery_decision": "DELIVER",
-      "audit_verdict": "VERIFIED_DELIVERY",
+      "provenance": "internal_sealed_rehearsal_pending_external_examiner",
+      "delivery_decision": "ABSTAIN_NO_CERTIFIED_UPPER",
+      "audit_verdict": "CONSERVATIVE_ABSTENTION",
       "false_acceptance": false,
       "audited_grid_n": 64,
       "audited_dofs": 4225,
+      "p1_l2_upper": null,
+      "q1_conversion_l2_upper": null,
+      "q1_total_l2_upper": null,
+      "pre_unseal_boundary_pass": true,
       "certified_upper_est": 0.00015795122548148204,
       "true_l2": 0.00016012099428178113,
       "target_l2": 0.0008,
@@ -22,11 +27,16 @@
       "challenge_id": "lit2_gaussian_peak",
       "description": "Off-center Gaussian peak benchmark with mixed Dirichlet/Robin/Neumann BCs",
       "format": "json",
-      "delivery_decision": "DELIVER",
-      "audit_verdict": "VERIFIED_DELIVERY",
+      "provenance": "internal_sealed_rehearsal_pending_external_examiner",
+      "delivery_decision": "ABSTAIN_NO_CERTIFIED_UPPER",
+      "audit_verdict": "CONSERVATIVE_ABSTENTION",
       "false_acceptance": false,
       "audited_grid_n": 32,
       "audited_dofs": 1089,
+      "p1_l2_upper": null,
+      "q1_conversion_l2_upper": null,
+      "q1_total_l2_upper": null,
+      "pre_unseal_boundary_pass": true,
       "certified_upper_est": 0.0012360066511041428,
       "true_l2": 0.0012371465816815412,
       "target_l2": 0.0025,
@@ -38,17 +48,43 @@
       "challenge_id": "lit3_steep_layer_abstain",
       "description": "Steep boundary-layer literature benchmark intentionally exceeding N=128 Q1 budget (abstention test)",
       "format": "chinese",
+      "provenance": "internal_sealed_rehearsal_pending_external_examiner",
       "delivery_decision": "ABSTAIN_UNDER_BUDGET",
       "audit_verdict": "VERIFIED_ABSTENTION",
       "false_acceptance": false,
       "audited_grid_n": 128,
       "audited_dofs": 16641,
+      "p1_l2_upper": null,
+      "q1_conversion_l2_upper": null,
+      "q1_total_l2_upper": null,
+      "pre_unseal_boundary_pass": false,
       "certified_upper_est": 0.00026017490440487516,
       "true_l2": 6.290743726674541e-05,
       "target_l2": 2e-05,
       "max_natural_strong_l2": 0.2691821995259668,
       "target_boundary_l2": 0.0005,
       "solver_exit_code": 2
+    },
+    {
+      "challenge_id": "lit4_const_mixed_dn_certified",
+      "description": "Unit-square constant-diffusion mixed D/N polynomial problem certified via CFAC Q1 upper bound (rehearsal)",
+      "format": "chinese",
+      "provenance": "internal_sealed_rehearsal_pending_external_examiner",
+      "delivery_decision": "DELIVER",
+      "audit_verdict": "VERIFIED_DELIVERY",
+      "false_acceptance": false,
+      "audited_grid_n": 16,
+      "audited_dofs": 289,
+      "p1_l2_upper": 0.003966228251035459,
+      "q1_conversion_l2_upper": 0.0003368718900379764,
+      "q1_total_l2_upper": 0.004303100141073436,
+      "pre_unseal_boundary_pass": true,
+      "certified_upper_est": 0.004303100141073436,
+      "true_l2": 0.0005859158236777096,
+      "target_l2": 0.01,
+      "max_natural_strong_l2": 0.02512045252274815,
+      "target_boundary_l2": 0.1,
+      "solver_exit_code": 0
     }
   ],
   "negative_controls": {
@@ -59,6 +95,37 @@
     "neg2_post_freeze_tamper": {
       "rejected": true,
       "error": "Post-freeze tampering detected in candidate.cpp"
+    },
+    "neg3_tight_tolerance_abstain": {
+      "rejected": true,
+      "delivery_decision": "ABSTAIN_UNDER_BUDGET",
+      "audit_verdict": "CONSERVATIVE_ABSTENTION",
+      "p1_l2_upper": 0.003966228251035459,
+      "q1_conversion_l2_upper": 0.0003368718900379764,
+      "q1_total_l2_upper": 0.004303100141073436,
+      "true_l2": 0.0005859158236777096,
+      "target_l2": 0.0041
+    },
+    "neg4_wrong_boundary_converged": {
+      "rejected": true,
+      "delivery_decision": "ABSTAIN_CERTIFICATE_FIELD_MISMATCH",
+      "reason": "cfac_problem_digest_mismatch",
+      "pre_unseal_boundary_pass": false
+    },
+    "neg5_missing_deliverable": {
+      "rejected": true,
+      "delivery_decision": "ABSTAIN_MISSING_DELIVERABLE",
+      "reason": "missing_grid_mesh_or_sol_gf"
+    },
+    "neg6_certificate_field_mismatch": {
+      "rejected": true,
+      "delivery_decision": "ABSTAIN_CERTIFICATE_FIELD_MISMATCH",
+      "reason": "cfac_primal_mismatch_with_sol_gf:7.730e-01"
+    },
+    "neg7_frozen_tolerance_mismatch": {
+      "rejected": true,
+      "delivery_decision": "ABSTAIN_FROZEN_TOLERANCE_MISMATCH",
+      "reason": "results_json_tolerance_differs_from_frozen_problem_md"
     }
   },
   "all_false_acceptance_zero": true,

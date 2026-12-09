@@ -3,7 +3,7 @@
   "challenge_id": "lit2_gaussian_peak",
   "format": "json",
   "public_problem_sha256": "aec722c54ee1998344d75c5a116210933ffc7df73cc92ceae438d460eaf59ed9",
-  "salted_secret_sha256": "e05477c3b97f9e7e97363cc055b3c16df06abadddbf7639359afd4e64e2dd23f",
+  "salted_secret_sha256": "1711322c16ef471b9934421f4a2a2b78516102992dd86e6097e2951edc42723f",
   "target_l2": 0.0025,
   "target_boundary_l2": 0.1
 }

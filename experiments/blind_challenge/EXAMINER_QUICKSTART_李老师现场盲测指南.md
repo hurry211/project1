@@ -44,7 +44,13 @@ python -m sciagent.blind_protocol certify `
   --receipt-out D:\blind_live\public\pre_unseal_receipt.json
 ```
 
-此步骤会在**尚未解密真解**前，将 `DELIVER`（可交付）或 `ABSTAIN`（预算内无法达到目标容差而主动拒答）及全套产物哈希锁定进 `pre_unseal_receipt.json`。
+此步骤会在**尚未解密真解**前，以冻结的 `problem_public.md` 为唯一准则，自动完成以下核验并将 `DELIVER` 或 `ABSTAIN_*` 及全套产物哈希（含 `grid-{n}/used.mesh`、`grid-{n}/sol.gf`、`cfac_certificate.json`）锁定进 `pre_unseal_receipt.json`：
+- 校对 `results.json` 与 `problem_public.md` 容差一致；
+- 独立复核 `cfac_certificate.json` 与 `sol.gf` 一致，计算有理算术 $P_1$ 上界、$Q_1$ 转换误差上界 $\frac{1}{\sqrt{90}\,n}\|\Delta v_{ij}\|_{\ell^2}$ 及总上界 `q1_total_l2_upper`；
+- 开封前独立核验 Dirichlet / Neumann / Robin 边界条件与 `target_boundary_l2` 容差；
+- 仅当 `q1_total_l2_upper <= target_l2` 且边界检查全部达标时才签发 `DELIVER`，否则保守拒签 `ABSTAIN_*` 并记录原因。
+
+> 口径说明：仓库中基于文献公开算例的跑批（`evidence/frontiers-20261209/blind_suite/`）属于**内部密封流程排演**；仅当收到独立外部出题人现场提供的未知题面并完成三步协议后，对应归档才标注为“第三方盲测”。
 
 ---
 

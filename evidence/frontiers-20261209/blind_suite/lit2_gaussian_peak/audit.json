@@ -1,8 +1,8 @@
 {
   "protocol": "sciagent-blind-v1",
   "challenge_id": "lit2_gaussian_peak",
-  "delivery_decision": "DELIVER",
-  "audit_verdict": "VERIFIED_DELIVERY",
+  "delivery_decision": "ABSTAIN_NO_CERTIFIED_UPPER",
+  "audit_verdict": "CONSERVATIVE_ABSTENTION",
   "false_acceptance": false,
   "audited_grid_n": 32,
   "audited_dofs": 1089,

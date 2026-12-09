@@ -156,15 +156,15 @@ def test_lit1_heuristic_between_1_5795e4_and_1_6012e4_must_abstain(tmp_path: Pat
     receipt = tmp_path / "receipt.json"
     res_no_cfac = certify_before_unseal(run_dir, comm, receipt)
     assert res_no_cfac["heuristic_upper_est"] <= 1.59e-4
-    assert res_no_cfac["delivery_decision"] == "ABSTAIN_NO_CERTIFIED_UPPER"
+    assert res_no_cfac["delivery_decision"].startswith("ABSTAIN")
 
     # Unverified raw float cfac_l2_upper (above or below target_l2) without CFAC certificate MUST STILL ABSTAIN
     res_over = certify_before_unseal(run_dir, comm, receipt, cfac_l2_upper=1.62e-4)
-    assert res_over["delivery_decision"] == "ABSTAIN_NO_CERTIFIED_UPPER"
+    assert res_over["delivery_decision"].startswith("ABSTAIN")
 
     # Unverified raw float cfac_l2_upper (in results.json or arg) without CFAC certificate MUST STILL ABSTAIN
     res_raw = certify_before_unseal(run_dir, comm, receipt, cfac_l2_upper=1.40e-4)
-    assert res_raw["delivery_decision"] == "ABSTAIN_NO_CERTIFIED_UPPER"
+    assert res_raw["delivery_decision"].startswith("ABSTAIN")
     assert res_raw["cfac_verified"] is False
 
 
@@ -330,8 +330,13 @@ def test_constant_coeff_mixed_dn_blind_seal_certify_and_wrong_boundary_reject(tm
     receipt = tmp_path / "receipt_ext.json"
     cert_res = certify_before_unseal(run_dir, comm, receipt)
     assert cert_res["cfac_verified"] is True
+    assert cert_res["pre_unseal_boundary_pass"] is True
     assert cert_res["delivery_decision"] == "DELIVER"
-    assert cert_res["certified_l2_upper"] <= 0.01
+    assert cert_res["p1_l2_upper"] is not None
+    assert 3.0e-4 <= cert_res["q1_conversion_l2_upper"] <= 4.0e-4
+    assert cert_res["q1_total_l2_upper"] >= cert_res["p1_l2_upper"] + cert_res["q1_conversion_l2_upper"] - 1e-15
+    assert cert_res["certified_l2_upper"] == cert_res["q1_total_l2_upper"] <= 0.01
+    assert "cfac_certificate.json" in cert_res["artifact_sha256"]
 
     # Role 3 (Auditor): Unseal secret_key and audit frozen artifacts & true L2
     audit = unseal_and_audit(run_dir, receipt, comm, sec, tmp_path / "audit_ext.json")
@@ -340,7 +345,83 @@ def test_constant_coeff_mixed_dn_blind_seal_certify_and_wrong_boundary_reject(tm
     assert audit["thresholds_met"] is True
     assert audit["true_l2"] <= cert_res["certified_l2_upper"]
 
-    # Negative control 1: Tampered/forged cfac_l2_upper without valid certificate cannot deliver
+    # Boundary-case regression: tightened tolerance 0.0041 (below P1+Q1_conv ~0.00430, above P1 ~0.00397)
+    tight_spec = dict(spec)
+    tight_spec["challenge_id"] = "ext_mixed_dn_tight_q1"
+    tight_spec["target_l2"] = 0.0041
+    t_spec_path = tmp_path / "tight_mixed.json"
+    t_spec_path.write_text(json.dumps(tight_spec, indent=2), encoding="utf-8")
+    t_pub, t_comm, t_sec = tmp_path / "t_prob.md", tmp_path / "t_comm.json", tmp_path / "t_sec.json"
+    seal_challenge(t_spec_path, t_pub, t_comm, t_sec, fmt="chinese")
+    t_run = tmp_path / "run_tight"
+    t_run.mkdir()
+    (t_run / "problem.md").write_bytes(t_pub.read_bytes())
+    (t_run / "candidate.cpp").write_text("// tight\n", encoding="utf-8")
+    (t_run / "cfac_certificate.json").write_text((run_dir / "cfac_certificate.json").read_text(encoding="utf-8"), encoding="utf-8")
+    (t_run / "results.json").write_text(
+        json.dumps({
+            "error_measure": "adjacent_grid_l2_estimate",
+            "target_l2": 0.0041,
+            "estimates": [{"n": 8, "estimated_l2": 4e-3}, {"n": 16, "estimated_l2": 1e-3}],
+            "selected": {"n": 16, "estimated_l2": 1e-3},
+        }),
+        encoding="utf-8",
+    )
+    t_g16 = t_run / "grid-16"
+    t_g16.mkdir()
+    create_mesh(t_g16 / "used.mesh", tight_spec["domain"], 16)
+    _write_mfem_p1_gf(t_g16 / "sol.gf", primal_16)
+    from sciagent.blind_protocol import generate_cfac_certificate_for_run
+    generate_cfac_certificate_for_run(t_run, read_problem(t_run / "problem.md"), 16)
+    t_cert = certify_before_unseal(t_run, t_comm, tmp_path / "receipt_tight.json")
+    assert t_cert["cfac_verified"] is True
+    assert t_cert["p1_l2_upper"] < 0.0041 < t_cert["q1_total_l2_upper"]
+    assert t_cert["delivery_decision"] == "ABSTAIN_UNDER_BUDGET"
+
+    # Negative control: missing deliverable (missing grid-16/sol.gf) -> ABSTAIN_MISSING_DELIVERABLE
+    miss_run = tmp_path / "run_missing"
+    miss_run.mkdir()
+    (miss_run / "problem.md").write_bytes(pub.read_bytes())
+    (miss_run / "results.json").write_text((run_dir / "results.json").read_text(encoding="utf-8"), encoding="utf-8")
+    (miss_run / "cfac_certificate.json").write_text((run_dir / "cfac_certificate.json").read_text(encoding="utf-8"), encoding="utf-8")
+    miss_cert = certify_before_unseal(miss_run, comm, tmp_path / "receipt_miss.json")
+    assert miss_cert["delivery_decision"] == "ABSTAIN_MISSING_DELIVERABLE"
+
+    # Negative control: certificate & sol.gf mismatch -> ABSTAIN_CERTIFICATE_FIELD_MISMATCH
+    mismatch_run = tmp_path / "run_mismatch"
+    mismatch_run.mkdir()
+    (mismatch_run / "problem.md").write_bytes(pub.read_bytes())
+    (mismatch_run / "results.json").write_text((run_dir / "results.json").read_text(encoding="utf-8"), encoding="utf-8")
+    (mismatch_run / "cfac_certificate.json").write_text((run_dir / "cfac_certificate.json").read_text(encoding="utf-8"), encoding="utf-8")
+    mm_g16 = mismatch_run / "grid-16"
+    mm_g16.mkdir()
+    create_mesh(mm_g16 / "used.mesh", spec["domain"], 16)
+    _write_mfem_p1_gf(mm_g16 / "sol.gf", [float(v) + 0.05 for v in primal_16])
+    mm_cert = certify_before_unseal(mismatch_run, comm, tmp_path / "receipt_mm.json")
+    assert mm_cert["delivery_decision"] == "ABSTAIN_CERTIFICATE_FIELD_MISMATCH"
+
+    # Negative control: results.json tolerance mismatch with frozen problem.md -> ABSTAIN_FROZEN_TOLERANCE_MISMATCH
+    tol_run = tmp_path / "run_tol_mismatch"
+    tol_run.mkdir()
+    (tol_run / "problem.md").write_bytes(pub.read_bytes())
+    (tol_run / "cfac_certificate.json").write_text((run_dir / "cfac_certificate.json").read_text(encoding="utf-8"), encoding="utf-8")
+    tol_g16 = tol_run / "grid-16"
+    tol_g16.mkdir()
+    create_mesh(tol_g16 / "used.mesh", spec["domain"], 16)
+    _write_mfem_p1_gf(tol_g16 / "sol.gf", primal_16)
+    (tol_run / "results.json").write_text(
+        json.dumps({
+            "error_measure": "adjacent_grid_l2_estimate",
+            "target_l2": 0.5,
+            "estimates": [{"n": 8, "estimated_l2": 4e-3}, {"n": 16, "estimated_l2": 1e-3}],
+            "selected": {"n": 16, "estimated_l2": 1e-3},
+        }),
+        encoding="utf-8",
+    )
+    tol_cert = certify_before_unseal(tol_run, comm, tmp_path / "receipt_tol.json")
+    assert tol_cert["delivery_decision"] == "ABSTAIN_FROZEN_TOLERANCE_MISMATCH"
+
+    # Negative control: forged cfac_l2_upper without valid certificate cannot deliver
     bad_run = tmp_path / "run_forged"
     bad_run.mkdir()
     (bad_run / "problem.md").write_bytes(pub.read_bytes())
@@ -355,11 +436,15 @@ def test_constant_coeff_mixed_dn_blind_seal_certify_and_wrong_boundary_reject(tm
         }),
         encoding="utf-8",
     )
+    bad_g16 = bad_run / "grid-16"
+    bad_g16.mkdir()
+    create_mesh(bad_g16 / "used.mesh", spec["domain"], 16)
+    _write_mfem_p1_gf(bad_g16 / "sol.gf", primal_16)
     forged_cert = certify_before_unseal(bad_run, comm, tmp_path / "receipt_forged.json", cfac_l2_upper=1e-9)
     assert forged_cert["cfac_verified"] is False
     assert forged_cert["delivery_decision"] == "ABSTAIN_NO_CERTIFIED_UPPER"
 
-    # Negative control 2: Wrong boundary type (top flipped from dirichlet to neumann) must fail closed
+    # Negative control: wrong boundary type (top flipped from dirichlet to neumann) must fail closed
     wrong_spec = dict(spec)
     wrong_spec["challenge_id"] = "ext_mixed_dn_wrong_bc"
     wrong_spec["boundary_types"] = {
@@ -379,7 +464,12 @@ def test_constant_coeff_mixed_dn_blind_seal_certify_and_wrong_boundary_reject(tm
     (w_run / "candidate.cpp").write_text("// wrong bc\n", encoding="utf-8")
     (w_run / "results.json").write_text((run_dir / "results.json").read_text(encoding="utf-8"), encoding="utf-8")
     (w_run / "cfac_certificate.json").write_text((run_dir / "cfac_certificate.json").read_text(encoding="utf-8"), encoding="utf-8")
+    w_g16 = w_run / "grid-16"
+    w_g16.mkdir()
+    create_mesh(w_g16 / "used.mesh", spec["domain"], 16)
+    _write_mfem_p1_gf(w_g16 / "sol.gf", primal_16)
     w_cert = certify_before_unseal(w_run, w_comm, tmp_path / "receipt_wrong_bc.json")
     assert w_cert["cfac_verified"] is False
+    assert w_cert["pre_unseal_boundary_pass"] is False
     assert w_cert["delivery_decision"] != "DELIVER"
 

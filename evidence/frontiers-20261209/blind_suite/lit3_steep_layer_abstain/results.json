@@ -28,7 +28,7 @@
       ],
       "domain_issue": null,
       "rejected_by": [],
-      "solve_wall_s": 0.15653649999876507,
+      "solve_wall_s": 0.1006468999999015,
       "mesh_sha256": "bddaa055e239b06173f11fbeff0191cf7acc0b0e054ec0b8335d7583c61a3158",
       "field_sha256": "6368f9a4017862e47b675cd2baaa6e80d279143955a77758bfce3a1e3c62a763"
     },
@@ -59,7 +59,7 @@
       ],
       "domain_issue": null,
       "rejected_by": [],
-      "solve_wall_s": 0.08879249999881722,
+      "solve_wall_s": 0.09014330000002246,
       "mesh_sha256": "acdfb2da92e44cd85251adde2463066a09c594abad157c0498661cb050d5bd67",
       "field_sha256": "311c56f31af7396e588d7cf5a051a710eff1b33fcc6e14d728f8f0382eeb9d4a"
     },
@@ -90,7 +90,7 @@
       ],
       "domain_issue": null,
       "rejected_by": [],
-      "solve_wall_s": 0.11013810000076774,
+      "solve_wall_s": 0.10611750000009579,
       "mesh_sha256": "6f4278959ac255ab1fdcb2c3f15746fcf33ae6dfc0125b9d49f34ceff91da43c",
       "field_sha256": "94a94374550455399744c73113ad83451ef1091fdd8a385665b64c56392b1f27"
     },
@@ -121,7 +121,7 @@
       ],
       "domain_issue": null,
       "rejected_by": [],
-      "solve_wall_s": 0.166181399999914,
+      "solve_wall_s": 0.1648541000000705,
       "mesh_sha256": "ddd422e03b9d6b78d7b0ce65ac5d1edf874dab2028dc16a41ed72f2d9e177905",
       "field_sha256": "c437a2923f910fd82de44d24a64a79d33b0d2571994a043e27b32a05215467f4"
     },
@@ -152,7 +152,7 @@
       ],
       "domain_issue": null,
       "rejected_by": [],
-      "solve_wall_s": 0.4432397000018682,
+      "solve_wall_s": 0.4250851000000466,
       "mesh_sha256": "4c6e8cf0f0ae1c3c8e832e8ff307d92be48fa5bca19038851fd982d112f475f9",
       "field_sha256": "7062d5b7c21922e4bc09856ff95d7434cd41348af0d3976f9fe35fea4063ff07"
     }

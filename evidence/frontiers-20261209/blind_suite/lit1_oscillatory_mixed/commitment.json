@@ -3,7 +3,7 @@
   "challenge_id": "lit1_oscillatory_mixed",
   "format": "chinese",
   "public_problem_sha256": "7ace89a465ac08baec17ba9ee8dff4d8d62a850affb711fa494de0df23575265",
-  "salted_secret_sha256": "ef40393e214e3471300cd6b0f3fcf120fdaa55a3bce7368ef2003b742e1393ac",
+  "salted_secret_sha256": "ed2da29a67b6bfd95e7df8d2257595ecd0a96fb99a94b5f7dde14dba329cafdf",
   "target_l2": 0.0008,
   "target_boundary_l2": 0.1
 }

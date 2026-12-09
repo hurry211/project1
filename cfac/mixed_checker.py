@@ -268,6 +268,19 @@ class MixedL2Certificate:
     energy: MixedCertificate
 
 
+@dataclass(frozen=True)
+class MixedQ1L2Certificate:
+    status: str
+    tolerance: Q
+    p1_upper_sq: Q | None
+    p1_upper: Q | None
+    q1_conversion_sq: Q | None
+    q1_conversion_upper: Q | None
+    q1_total_upper: Q | None
+    q1_total_upper_sq: Q | None
+    p1_cert: MixedL2Certificate
+
+
 def _classify_boundary(mesh, cells, boundary_types):
     """Classify boundary edges by side and collect all Dirichlet vertices (including shared corners)."""
     edge_list = edges(mesh)
@@ -530,3 +543,51 @@ def verify_mixed_l2(problem, trusted_digest, primal, flux, tolerance):
     upper_l2_sq = friedrichs_l2_sq if aubin_sq is None else min(friedrichs_l2_sq, aubin_sq)
     status = "PASS" if upper_l2_sq <= tol ** 2 else "UNDETERMINED"
     return MixedL2Certificate(status, tol, upper_l2_sq, energy.cf_sq, energy)
+
+
+def q1_p1_conversion_l2_sq(values, n: int) -> Q:
+    """Exact rational ||v_Q1 - v_P1||_{L2((0,1)^2)}^2 for nodal values on an n x n grid.
+
+    On each square [x_i, x_{i+1}] x [y_j, y_{j+1}] of side h = 1/n split along the rising
+    diagonal (matching uniform_mesh(n)), v_Q1 - v_P1 = (-a+b+c-d)*(1-s)*t on the lower
+    triangle and (-a+b+c-d)*s*(1-t) on the upper triangle, integrating exactly to
+    (1 / (90 * n^2)) * (v_sw - v_se - v_nw + v_ne)^2 per cell.
+    """
+    if type(n) is not int or n < 1:
+        raise ValueError("n must be a positive integer")
+    vals = tuple(rational(x) for x in ordered(values))
+    if len(vals) != (n + 1) ** 2:
+        raise ValueError("nodal value vector length mismatch for Q1-P1 conversion")
+    total = Q()
+    for j in range(n):
+        for i in range(n):
+            sw = j * (n + 1) + i
+            se, nw, ne = sw + 1, sw + n + 1, sw + n + 2
+            d = vals[sw] - vals[se] - vals[nw] + vals[ne]
+            total += d * d
+    return total / (90 * n * n)
+
+
+def verify_mixed_q1_l2(problem, trusted_digest, primal, flux, tolerance, n: int):
+    """Certify ||u - v_Q1||_{L2} <= ||u - v_P1||_{L2} + ||v_Q1 - v_P1||_{L2} <= tolerance."""
+    tol = rational(tolerance)
+    p1_cert = verify_mixed_l2(problem, trusted_digest, primal, flux, tol)
+    if p1_cert.energy.status != "CERTIFIED" or p1_cert.upper_sq is None:
+        return MixedQ1L2Certificate("UNVERIFIED", tol, None, None, None, None, None, None, p1_cert)
+    conv_sq = q1_p1_conversion_l2_sq(primal, n)
+    p1_upper = _sqrt_upper(p1_cert.upper_sq)
+    conv_upper = _sqrt_upper(conv_sq)
+    total_upper = p1_upper + conv_upper
+    total_upper_sq = total_upper * total_upper
+    status = "PASS" if total_upper <= tol else "UNDETERMINED"
+    return MixedQ1L2Certificate(
+        status=status,
+        tolerance=tol,
+        p1_upper_sq=p1_cert.upper_sq,
+        p1_upper=p1_upper,
+        q1_conversion_sq=conv_sq,
+        q1_conversion_upper=conv_upper,
+        q1_total_upper=total_upper,
+        q1_total_upper_sq=total_upper_sq,
+        p1_cert=p1_cert,
+    )

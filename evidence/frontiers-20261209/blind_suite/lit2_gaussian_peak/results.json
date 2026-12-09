@@ -34,7 +34,7 @@
       ],
       "domain_issue": null,
       "rejected_by": [],
-      "solve_wall_s": 0.11711450000075274,
+      "solve_wall_s": 0.11024650000001657,
       "mesh_sha256": "bddaa055e239b06173f11fbeff0191cf7acc0b0e054ec0b8335d7583c61a3158",
       "field_sha256": "d9c5486026773943159f2e459185de8efa2ec1ae15a2c223ae6e330c4b4dfeb7"
     },
@@ -66,7 +66,7 @@
       ],
       "domain_issue": null,
       "rejected_by": [],
-      "solve_wall_s": 0.09776250000140863,
+      "solve_wall_s": 0.0880654999999706,
       "mesh_sha256": "acdfb2da92e44cd85251adde2463066a09c594abad157c0498661cb050d5bd67",
       "field_sha256": "7bfeebefb0a8b103b6ae6823fcbd9e7bd27556076e279c8d3166ec582f7d84a4"
     },
@@ -98,7 +98,7 @@
       ],
       "domain_issue": null,
       "rejected_by": [],
-      "solve_wall_s": 0.11184669999784091,
+      "solve_wall_s": 0.11510980000002746,
       "mesh_sha256": "6f4278959ac255ab1fdcb2c3f15746fcf33ae6dfc0125b9d49f34ceff91da43c",
       "field_sha256": "ea207af523f9564b24a348cb5a865e1c0170dc569c0371d4b770b18693e08254"
     },
@@ -130,7 +130,7 @@
       ],
       "domain_issue": null,
       "rejected_by": [],
-      "solve_wall_s": 0.187017600001127,
+      "solve_wall_s": 0.18883070000003954,
       "mesh_sha256": "ddd422e03b9d6b78d7b0ce65ac5d1edf874dab2028dc16a41ed72f2d9e177905",
       "field_sha256": "618c38781f71ad33432ea76ae58206de4590b65ad801c548bbb5233b317c6264"
     },
@@ -162,7 +162,7 @@
       ],
       "domain_issue": null,
       "rejected_by": [],
-      "solve_wall_s": 0.5143013000015344,
+      "solve_wall_s": 0.5051470000000791,
       "mesh_sha256": "4c6e8cf0f0ae1c3c8e832e8ff307d92be48fa5bca19038851fd982d112f475f9",
       "field_sha256": "7522fdd832f5f6cd76894241bef1193175cd444d05edf7752ac5c223860dfb6a"
     }
@@ -229,7 +229,7 @@
         "natural_weak",
         "residual"
       ],
-      "solve_wall_s": 0.08623879999868223,
+      "solve_wall_s": 0.07461010000008628,
       "mesh_sha256": "acdfb2da92e44cd85251adde2463066a09c594abad157c0498661cb050d5bd67",
       "field_sha256": "667b0d080ef423bf892de9ed8bd86100378d8c48c12ecfd069ecddec2fba070f"
     },
@@ -264,7 +264,7 @@
         "natural_weak",
         "residual"
       ],
-      "solve_wall_s": 0.08773780000046827,
+      "solve_wall_s": 0.08324020000009114,
       "mesh_sha256": "acdfb2da92e44cd85251adde2463066a09c594abad157c0498661cb050d5bd67",
       "field_sha256": "79fde2dda0809ec42ca0c5c85c19c5441afd699b77a73e912c0d59b48209afb6"
     },
@@ -299,7 +299,7 @@
         "natural_weak",
         "residual"
       ],
-      "solve_wall_s": 0.0801303000007465,
+      "solve_wall_s": 0.0761122000000114,
       "mesh_sha256": "acdfb2da92e44cd85251adde2463066a09c594abad157c0498661cb050d5bd67",
       "field_sha256": "f3bca30d21fe1e1dcf613844ea0466ad58f65ba81bb6b36bd0b0c723dc8bd19d"
     },
@@ -334,7 +334,7 @@
         "natural_weak",
         "residual"
       ],
-      "solve_wall_s": 0.07631399999809219,
+      "solve_wall_s": 0.07903250000003936,
       "mesh_sha256": "acdfb2da92e44cd85251adde2463066a09c594abad157c0498661cb050d5bd67",
       "field_sha256": "db08e361b8907141ad8f768adb371365c922cd9e88c9e3ed3f361ff5ce2de73e"
     },
@@ -369,7 +369,7 @@
         "natural_weak",
         "residual"
       ],
-      "solve_wall_s": 0.07819459999882383,
+      "solve_wall_s": 0.07738430000006247,
       "mesh_sha256": "acdfb2da92e44cd85251adde2463066a09c594abad157c0498661cb050d5bd67",
       "field_sha256": "120e497aa006a5ef96e24839a64fe765365e39b13487d8ac5001e126a8ae56c8"
     }

@@ -29,7 +29,7 @@ from cfac.mixed_checker import (  # noqa: E402
     integrate_poly_2d_triangle,
     normalize_polynomial_1d,
     normalize_polynomial_2d,
-    verify_mixed_l2,
+    verify_mixed_q1_l2,
 )
 from cfac.prototype import uniform_mesh  # noqa: E402
 from manufactured import X, Y, expression, parse_expression  # noqa: E402
@@ -259,6 +259,11 @@ def _estimate_pre_unseal_bound(
     }
 
 
+def _float_upper(q: Q) -> float:
+    f = float(q)
+    return math.nextafter(f, math.inf) if Q(f) < q else f
+
+
 def _sympy_to_rational(expr: sp.Expr) -> Q:
     simp = sp.nsimplify(sp.simplify(expr), rational=True)
     if not isinstance(simp, sp.Rational):
@@ -316,57 +321,135 @@ def _verify_cfac_certificate(
     spec: dict[str, Any],
     selected: dict[str, Any] | None,
     cert_path: Path | None,
-) -> tuple[bool, float | None, str, str | None]:
+) -> dict[str, Any]:
     """Independently verify a CFAC certificate artifact against frozen problem.md & grid-{n}/sol.gf."""
+    out: dict[str, Any] = {
+        "cfac_verified": False,
+        "cfac_status": "not_checked",
+        "cfac_problem_digest": None,
+        "p1_upper": None,
+        "q1_conversion_upper": None,
+        "q1_total_upper": None,
+        "q1_total_upper_q": None,
+        "failure_category": None,
+    }
+    if selected is None or "n" not in selected:
+        out["cfac_status"] = "no_selected_grid"
+        out["failure_category"] = "under_budget"
+        return out
+
+    sel_n = int(selected["n"])
+    grid_dir = run_dir / f"grid-{sel_n}"
+    mesh_path = grid_dir / "used.mesh"
+    sol_path = grid_dir / "sol.gf"
+    if not mesh_path.exists() or not sol_path.exists():
+        out["cfac_status"] = "missing_grid_mesh_or_sol_gf"
+        out["failure_category"] = "missing_deliverable"
+        return out
+
+    if issue := mesh_error(mesh_path, sel_n, spec["domain"]):
+        out["cfac_status"] = f"cfac_mesh_invalid:{issue}"
+        out["failure_category"] = "mesh_invalid"
+        return out
+
     if cert_path is None:
         default_cert = run_dir / "cfac_certificate.json"
         if not default_cert.exists():
-            return False, None, "no_cfac_certificate_artifact", None
+            out["cfac_status"] = "no_cfac_certificate_artifact"
+            out["failure_category"] = "no_certified_upper"
+            return out
         cert_path = default_cert
     elif not cert_path.exists():
-        return False, None, "missing_cfac_certificate_artifact", None
+        out["cfac_status"] = "missing_cfac_certificate_artifact"
+        out["failure_category"] = "missing_deliverable"
+        return out
 
     cert_data = _read_json(cert_path)
     cert_n = int(cert_data["n"])
-    if selected is not None and cert_n != int(selected["n"]):
-        return False, None, f"cfac_grid_mismatch:{cert_n}!={selected['n']}", None
-
-    grid_dir = run_dir / f"grid-{cert_n}"
-    if (grid_dir / "used.mesh").exists():
-        if issue := mesh_error(grid_dir / "used.mesh", cert_n, spec["domain"]):
-            return False, None, f"cfac_mesh_invalid:{issue}", None
+    if cert_n != sel_n:
+        out["cfac_status"] = f"cfac_grid_mismatch:{cert_n}!={sel_n}"
+        out["failure_category"] = "certificate_field_mismatch"
+        return out
 
     try:
         prob = _build_mixed_problem_from_public_spec(spec, cert_n)
     except Exception as exc:
-        return False, None, f"cfac_problem_unsupported:{exc}", None
+        out["cfac_status"] = f"cfac_problem_unsupported:{exc}"
+        out["failure_category"] = "no_certified_upper"
+        return out
 
-    if "problem_digest" in cert_data and cert_data["problem_digest"] != prob.digest():
-        return False, None, "cfac_problem_digest_mismatch", prob.digest()
+    out["cfac_problem_digest"] = prob.digest()
+    if cert_data.get("problem_digest") != prob.digest():
+        out["cfac_status"] = "cfac_problem_digest_mismatch"
+        out["failure_category"] = "certificate_field_mismatch"
+        return out
 
     primal_raw = cert_data.get("primal")
     flux_raw = cert_data.get("flux")
     if not isinstance(primal_raw, list) or not isinstance(flux_raw, list):
-        return False, None, "cfac_certificate_missing_primal_or_flux", prob.digest()
+        out["cfac_status"] = "cfac_certificate_missing_primal_or_flux"
+        out["failure_category"] = "certificate_field_mismatch"
+        return out
 
     primal = tuple(Q(str(v)) if isinstance(v, (int, str)) else Q(float(v)) for v in primal_raw)
     flux = tuple(Q(str(v)) if isinstance(v, (int, str)) else Q(float(v)) for v in flux_raw)
 
-    sol_path = grid_dir / "sol.gf"
-    if sol_path.exists():
-        sol_vals = field_values(sol_path, cert_n)
-        if len(primal) != len(sol_vals):
-            return False, None, "cfac_primal_length_mismatch_with_sol_gf", prob.digest()
-        max_diff = max(abs(float(p) - s) for p, s in zip(primal, sol_vals))
-        if max_diff > 1e-11:
-            return False, None, f"cfac_primal_mismatch_with_sol_gf:{max_diff:.3e}", prob.digest()
+    sol_vals = field_values(sol_path, cert_n)
+    if len(primal) != len(sol_vals):
+        out["cfac_status"] = "cfac_primal_length_mismatch_with_sol_gf"
+        out["failure_category"] = "certificate_field_mismatch"
+        return out
+    max_diff = max(abs(float(p) - s) for p, s in zip(primal, sol_vals))
+    if max_diff > 1e-11:
+        out["cfac_status"] = f"cfac_primal_mismatch_with_sol_gf:{max_diff:.3e}"
+        out["failure_category"] = "certificate_field_mismatch"
+        return out
 
-    l2_cert = verify_mixed_l2(prob, prob.digest(), primal, flux, Q(str(float(spec["target_l2"]))))
-    if l2_cert.energy.status != "CERTIFIED" or l2_cert.upper_sq is None:
-        return False, None, f"cfac_energy_not_certified:{l2_cert.energy.reason}", prob.digest()
+    tol_q = Q(str(spec["target_l2"]))
+    q1_cert = verify_mixed_q1_l2(prob, prob.digest(), primal, flux, tol_q, cert_n)
+    if q1_cert.p1_cert.energy.status != "CERTIFIED" or q1_cert.q1_total_upper is None:
+        out["cfac_status"] = f"cfac_energy_not_certified:{q1_cert.p1_cert.energy.reason}"
+        out["failure_category"] = "no_certified_upper"
+        return out
 
-    upper = math.sqrt(float(l2_cert.upper_sq))
-    return True, upper, f"cfac_verified:{l2_cert.status}", prob.digest()
+    out["cfac_verified"] = True
+    out["cfac_status"] = f"cfac_q1_verified:{q1_cert.status}"
+    out["p1_upper"] = _float_upper(q1_cert.p1_upper)
+    out["q1_conversion_upper"] = _float_upper(q1_cert.q1_conversion_upper)
+    out["q1_total_upper"] = _float_upper(q1_cert.q1_total_upper)
+    out["q1_total_upper_q"] = q1_cert.q1_total_upper
+    return out
+
+
+def generate_cfac_certificate_for_run(run_dir: Path, spec: dict[str, Any], n: int) -> Path | None:
+    """Generate cfac_certificate.json from frozen problem.md and grid-{n}/sol.gf if supported."""
+    from research.cfac.mixed_study import reconstruct_equilibrated_rt0
+
+    try:
+        prob = _build_mixed_problem_from_public_spec(spec, n)
+    except Exception:
+        return None
+    sol_path = run_dir / f"grid-{n}" / "sol.gf"
+    if not sol_path.exists():
+        return None
+    sol_vals = field_values(sol_path, n)
+    primal = tuple(Q(float(v)) for v in sol_vals)
+    flux = reconstruct_equilibrated_rt0(prob, primal)
+    q1_cert = verify_mixed_q1_l2(prob, prob.digest(), primal, flux, Q(str(spec["target_l2"])), n)
+    cert_out = run_dir / "cfac_certificate.json"
+    _write_json_lf(
+        cert_out,
+        {
+            "n": n,
+            "problem_digest": prob.digest(),
+            "primal": [str(v) for v in primal],
+            "flux": [str(v) for v in flux],
+            "p1_l2_upper": _float_upper(q1_cert.p1_upper) if q1_cert.p1_upper is not None else None,
+            "q1_conversion_l2_upper": _float_upper(q1_cert.q1_conversion_upper) if q1_cert.q1_conversion_upper is not None else None,
+            "q1_total_l2_upper": _float_upper(q1_cert.q1_total_upper) if q1_cert.q1_total_upper is not None else None,
+        },
+    )
+    return cert_out
 
 
 def certify_before_unseal(
@@ -399,7 +482,9 @@ def certify_before_unseal(
     if "exact_solution" in problem_path.read_text(encoding="utf-8") or "exact_solution" in results_path.read_text(encoding="utf-8"):
         raise ValueError("Zero-leakage violation: exact_solution string leaked into run artifacts")
 
-    files = ["problem.md", "results.json", "candidate.cpp"]
+    files = ["problem.md", "results.json"]
+    if (run_dir / "candidate.cpp").exists():
+        files.append("candidate.cpp")
     for lvl in LEVELS:
         grid_dir = run_dir / f"grid-{lvl}"
         if grid_dir.exists():
@@ -411,24 +496,85 @@ def certify_before_unseal(
     if cert_file.exists() and cert_file.resolve().parent == run_dir.resolve():
         files.append(cert_file.name)
 
-    cfac_verified, verified_upper, cfac_status, cfac_prob_digest = _verify_cfac_certificate(
-        run_dir, spec, results.get("selected"), cfac_cert_path
+    frozen_target_l2 = float(spec["target_l2"])
+    frozen_target_bdr = float(spec["target_boundary_l2"])
+    res_target_l2 = results.get("target_l2")
+    res_target_bdr = results.get("target_boundary_l2")
+    tol_mismatch = (
+        res_target_l2 is None
+        or not math.isclose(float(res_target_l2), frozen_target_l2, rel_tol=1e-12, abs_tol=0.0)
+        or (res_target_bdr is not None and not math.isclose(float(res_target_bdr), frozen_target_bdr, rel_tol=1e-12, abs_tol=0.0))
     )
-    # Never trust an unverified raw float from results.json or CLI to authorize DELIVER.
-    effective_upper = verified_upper if cfac_verified else None
-    cert = _estimate_pre_unseal_bound(results, safety_factor, cfac_l2_upper=effective_upper)
+
+    selected = results.get("selected")
+    cfac_info = _verify_cfac_certificate(run_dir, spec, selected, cfac_cert_path)
+
+    # Pre-unseal independent boundary & boundary-tolerance check from frozen problem.md
+    pre_unseal_boundary_checks: dict[str, Any] | None = None
+    pre_unseal_boundary_pass = False
+    if selected is not None and "n" in selected:
+        sel_n = int(selected["n"])
+        sol_path = run_dir / f"grid-{sel_n}" / "sol.gf"
+        mesh_path = run_dir / f"grid-{sel_n}" / "used.mesh"
+        if sol_path.exists() and mesh_path.exists() and mesh_error(mesh_path, sel_n, spec["domain"]) is None:
+            b_model = BoundaryData(spec)
+            sol_vals = field_values(sol_path, sel_n)
+            pre_unseal_boundary_checks = b_model.check_boundary(sol_vals, sel_n, spec)
+            pre_unseal_boundary_pass = bool(
+                pre_unseal_boundary_checks["dirichlet_pass"]
+                and pre_unseal_boundary_checks["natural_weak_pass"]
+                and pre_unseal_boundary_checks["strong_boundary_target_met"]
+                and pre_unseal_boundary_checks["residual_pass"]
+                and pre_unseal_boundary_checks.get("mean_pass", True)
+            )
+
+    # Use frozen spec target_l2 as single source of truth for heuristic summary too
+    frozen_results_view = {**results, "target_l2": frozen_target_l2}
+    effective_upper = cfac_info["q1_total_upper"] if cfac_info["cfac_verified"] else None
+    cert = _estimate_pre_unseal_bound(frozen_results_view, safety_factor, cfac_l2_upper=effective_upper)
+
+    if tol_mismatch:
+        cert["delivery_decision"] = "ABSTAIN_FROZEN_TOLERANCE_MISMATCH"
+        cert["reason"] = "results_json_tolerance_differs_from_frozen_problem_md"
+    elif selected is None or "n" not in selected:
+        cert["delivery_decision"] = "ABSTAIN_UNDER_BUDGET"
+        cert["reason"] = "no_level_met_target_l2"
+    elif cfac_info["failure_category"] == "missing_deliverable":
+        cert["delivery_decision"] = "ABSTAIN_MISSING_DELIVERABLE"
+        cert["reason"] = cfac_info["cfac_status"]
+    elif cfac_info["failure_category"] == "certificate_field_mismatch":
+        cert["delivery_decision"] = "ABSTAIN_CERTIFICATE_FIELD_MISMATCH"
+        cert["reason"] = cfac_info["cfac_status"]
+    elif not cfac_info["cfac_verified"]:
+        cert["delivery_decision"] = "ABSTAIN_NO_CERTIFIED_UPPER"
+        cert["reason"] = cfac_info["cfac_status"]
+    elif not pre_unseal_boundary_pass:
+        cert["delivery_decision"] = "ABSTAIN_BOUNDARY_CHECK_FAILED"
+        cert["reason"] = "pre_unseal_boundary_or_tolerance_check_failed"
+    elif cfac_info["q1_total_upper_q"] > Q(str(spec["target_l2"])):
+        cert["delivery_decision"] = "ABSTAIN_UNDER_BUDGET"
+        cert["reason"] = "certified_q1_total_l2_upper_exceeds_frozen_target_l2"
+    else:
+        cert["delivery_decision"] = "DELIVER"
+        cert["reason"] = "certified_q1_total_l2_upper_and_boundary_within_frozen_targets"
+
     receipt = {
         "protocol": PROTOCOL_VERSION,
         "challenge_id": commitment["challenge_id"],
         "commitment_sha256": digest(commitment_path),
         "public_problem_sha256": commitment["public_problem_sha256"],
         "salted_secret_sha256": commitment["salted_secret_sha256"],
-        "selected": results.get("selected"),
-        "target_l2": float(spec["target_l2"]),
-        "target_boundary_l2": float(spec["target_boundary_l2"]),
-        "cfac_verified": cfac_verified,
-        "cfac_status": cfac_status,
-        "cfac_problem_digest": cfac_prob_digest,
+        "selected": selected,
+        "target_l2": frozen_target_l2,
+        "target_boundary_l2": frozen_target_bdr,
+        "cfac_verified": cfac_info["cfac_verified"],
+        "cfac_status": cfac_info["cfac_status"],
+        "cfac_problem_digest": cfac_info["cfac_problem_digest"],
+        "p1_l2_upper": cfac_info["p1_upper"],
+        "q1_conversion_l2_upper": cfac_info["q1_conversion_upper"],
+        "q1_total_l2_upper": cfac_info["q1_total_upper"],
+        "pre_unseal_boundary_pass": pre_unseal_boundary_pass,
+        "pre_unseal_boundary_checks": pre_unseal_boundary_checks,
         **cert,
         "artifact_sha256": {name: digest(run_dir / name) for name in files},
     }
