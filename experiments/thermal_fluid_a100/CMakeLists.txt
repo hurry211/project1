@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.18)
+project(thermal_fluid_a100 LANGUAGES CXX)
+find_package(MFEM CONFIG REQUIRED)
+find_package(CUDAToolkit REQUIRED)
+add_executable(thermal_fluid_a100 thermal_fluid_a100.cpp)
+target_link_libraries(thermal_fluid_a100 PRIVATE mfem CUDA::cudart)
+target_compile_features(thermal_fluid_a100 PRIVATE cxx_std_17)

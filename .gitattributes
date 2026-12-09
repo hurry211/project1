@@ -40,3 +40,6 @@ evidence/frontiers-20261209/SHA256SUMS text eol=lf
 evidence/cfac-1m-overshoot-20261209/** -text
 evidence/cfac-1m-overshoot-20261209/SHA256SUMS text eol=lf
 experiments/cfac_1m_a100/** text eol=lf
+evidence/thermal-fluid-20261209/** -text
+evidence/thermal-fluid-20261209/SHA256SUMS text eol=lf
+experiments/thermal_fluid_a100/** text eol=lf

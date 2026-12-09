@@ -1,0 +1,19 @@
+{
+  "evidence_pack": "thermal-fluid-20261209",
+  "date": "2026-12-09",
+  "physics": "Unsteady Taylor-Green Incompressible Fluid (Q2-Q1 Stokes Crank-Nicolson + Cahouet-Chabard MINRES) coupled with Advection-Diffusion Thermal Energy (Q2) via live u_h . grad(T) and viscous dissipation heating Phi(u_h) = 2*nu*|D(u_h)|^2",
+  "metrics": {
+    "spatial_orders_u": [3.001592871771031, 2.99996428508227, 2.992498219573282],
+    "spatial_orders_T": [3.00823406398273, 3.001716876340801, 2.9810660333105474],
+    "temporal_orders_u": [2.0175460551921898, 2.0705075431542554],
+    "temporal_orders_T": [2.0086888791570443, 2.0689748027710277],
+    "finest_dofs": 54148,
+    "finest_div_u_l2": 0.00012177974990999658,
+    "finest_kolmogorov_scale_h": 0.1614611173957403,
+    "finest_kolmogorov_scale_rel_err": 4.520839482503843e-08,
+    "finest_energy_balance_rel_err": 8.135238934425308e-06,
+    "fault_no_dissipation_T_amp": 16220.25396016373,
+    "fault_wrong_nu_u_amp": 62871.73744526949
+  },
+  "all_passed": true
+}
